@@ -1,0 +1,52 @@
+{
+  "buildFiles": [
+    "/home/user/alexevs-quantumminer/android/app/src/main/cpp/CMakeLists.txt",
+    "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/tmp/claude-0/s/758204727965/scratchpad/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/tmp/claude-0/s/758204727965/scratchpad/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "alexevs_qminer::@6890427a1f51a3e7e1df": {
+      "artifactName": "alexevs_qminer",
+      "abi": "arm64-v8a",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/libalexevs_qminer.so",
+      "runtimeFiles": []
+    },
+    "randomx::@f72208ac73609935570c": {
+      "artifactName": "randomx",
+      "abi": "arm64-v8a",
+      "output": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/librandomx.a",
+      "runtimeFiles": []
+    },
+    "randomx-codegen::@f72208ac73609935570c": {
+      "artifactName": "randomx-codegen",
+      "abi": "arm64-v8a",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-codegen",
+      "runtimeFiles": []
+    },
+    "randomx-tests::@f72208ac73609935570c": {
+      "artifactName": "randomx-tests",
+      "abi": "arm64-v8a",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-tests",
+      "runtimeFiles": []
+    },
+    "randomx-benchmark::@f72208ac73609935570c": {
+      "artifactName": "randomx-benchmark",
+      "abi": "arm64-v8a",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-benchmark",
+      "runtimeFiles": []
+    }
+  }
+}

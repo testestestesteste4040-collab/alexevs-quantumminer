@@ -1,0 +1,131 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"childIndexes" : 
+					[
+						1
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-Debug-f5ebdc15457944623624.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.6.0"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0
+					]
+				},
+				{
+					"build" : "randomx",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-randomx-Debug-a76fffc8da8e434f0234.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.5"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 1,
+					"source" : "/home/user/alexevs-quantumminer/desktop/third_party/RandomX",
+					"targetIndexes" : 
+					[
+						1,
+						2,
+						3,
+						4
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"childIndexes" : 
+					[
+						1
+					],
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "qminer_android",
+					"targetIndexes" : 
+					[
+						0
+					]
+				},
+				{
+					"directoryIndexes" : 
+					[
+						1
+					],
+					"name" : "RandomX",
+					"parentIndex" : 0,
+					"targetIndexes" : 
+					[
+						1,
+						2,
+						3,
+						4
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "alexevs_qminer::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-alexevs_qminer-Debug-9ddd4f42150df7675e32.json",
+					"name" : "alexevs_qminer",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "randomx::@f72208ac73609935570c",
+					"jsonFile" : "target-randomx-Debug-8f25f7e15bf2086dba13.json",
+					"name" : "randomx",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "randomx-benchmark::@f72208ac73609935570c",
+					"jsonFile" : "target-randomx-benchmark-Debug-c554aa7227a8895f85db.json",
+					"name" : "randomx-benchmark",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "randomx-codegen::@f72208ac73609935570c",
+					"jsonFile" : "target-randomx-codegen-Debug-6fed7e8a1055fc6c1c02.json",
+					"name" : "randomx-codegen",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "randomx-tests::@f72208ac73609935570c",
+					"jsonFile" : "target-randomx-tests-Debug-7fe818b77d9f05ef7698.json",
+					"name" : "randomx-tests",
+					"projectIndex" : 1
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+		"source" : "/home/user/alexevs-quantumminer/android/app/src/main/cpp"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 3
+	}
+}

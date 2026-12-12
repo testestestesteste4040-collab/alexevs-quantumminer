@@ -1,0 +1,69 @@
+{
+  "buildFiles": [
+    "/home/user/alexevs-quantumminer/android/app/src/main/cpp/CMakeLists.txt",
+    "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/tmp/claude-0/s/758204727965/scratchpad/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/tmp/claude-0/s/758204727965/scratchpad/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "alexevs_qminer::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "alexevs_qminer",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/libalexevs_qminer.so",
+      "runtimeFiles": []
+    },
+    "randomx::@f72208ac73609935570c": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "randomx",
+      "output": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/librandomx.a"
+    },
+    "randomx-benchmark::@f72208ac73609935570c": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "randomx-benchmark",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-benchmark",
+      "runtimeFiles": []
+    },
+    "randomx-codegen::@f72208ac73609935570c": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "randomx-codegen",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-codegen",
+      "runtimeFiles": []
+    },
+    "randomx-tests::@f72208ac73609935570c": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "randomx-tests",
+      "output": "/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-tests",
+      "runtimeFiles": []
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [
+    "c",
+    "S"
+  ],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

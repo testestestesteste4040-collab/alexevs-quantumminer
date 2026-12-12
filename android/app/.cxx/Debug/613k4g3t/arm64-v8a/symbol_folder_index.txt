@@ -1,0 +1,1 @@
+/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a

@@ -8,3 +8,5 @@ dist*/
 .env.*
 *.jks
 *.keystore
+android/local.properties
+android/.gradle/

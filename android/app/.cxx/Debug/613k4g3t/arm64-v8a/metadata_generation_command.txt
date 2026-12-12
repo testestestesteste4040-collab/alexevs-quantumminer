@@ -1,0 +1,20 @@
+                        -H/home/user/alexevs-quantumminer/android/app/src/main/cpp
+-DCMAKE_SYSTEM_NAME=Android
+-DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+-DCMAKE_SYSTEM_VERSION=26
+-DANDROID_PLATFORM=android-26
+-DANDROID_ABI=arm64-v8a
+-DCMAKE_ANDROID_ARCH_ABI=arm64-v8a
+-DANDROID_NDK=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018
+-DCMAKE_ANDROID_NDK=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018
+-DCMAKE_TOOLCHAIN_FILE=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/build/cmake/android.toolchain.cmake
+-DCMAKE_MAKE_PROGRAM=/tmp/claude-0/s/758204727965/scratchpad/sdk/cmake/3.22.1/bin/ninja
+-DCMAKE_CXX_FLAGS=-O2
+-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a
+-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a
+-DCMAKE_BUILD_TYPE=Debug
+-B/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a
+-GNinja
+-DANDROID_STL=c++_static
+                        Build command args: []
+                        Version: 2

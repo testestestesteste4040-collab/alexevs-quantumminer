@@ -1,0 +1,162 @@
+[
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DQMINER_LIB=1 -Dalexevs_qminer_EXPORTS -I/home/user/alexevs-quantumminer/android/app/src/main/cpp/../../../../../desktop/third_party/RandomX/src -I/home/user/alexevs-quantumminer/android/app/src/main/cpp/../../../../../desktop/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -fno-limit-debug-info  -fPIC -o CMakeFiles/alexevs_qminer.dir/jni_bridge.cpp.o -c /home/user/alexevs-quantumminer/android/app/src/main/cpp/jni_bridge.cpp",
+  "file": "/home/user/alexevs-quantumminer/android/app/src/main/cpp/jni_bridge.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DQMINER_LIB=1 -Dalexevs_qminer_EXPORTS -I/home/user/alexevs-quantumminer/android/app/src/main/cpp/../../../../../desktop/third_party/RandomX/src -I/home/user/alexevs-quantumminer/android/app/src/main/cpp/../../../../../desktop/third_party -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -fno-limit-debug-info  -fPIC -o CMakeFiles/alexevs_qminer.dir/home/user/alexevs-quantumminer/desktop/src/qminer_gui.cpp.o -c /home/user/alexevs-quantumminer/desktop/src/qminer_gui.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/src/qminer_gui.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/aes_hash.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/aes_hash.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/aes_hash.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/argon2_ref.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_ref.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_ref.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/argon2_ssse3.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_ssse3.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_ssse3.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/argon2_avx2.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_avx2.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_avx2.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/bytecode_machine.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/bytecode_machine.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/bytecode_machine.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/cpu.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/cpu.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/cpu.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/dataset.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/dataset.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/dataset.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/soft_aes.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/soft_aes.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/soft_aes.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/virtual_memory.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/virtual_memory.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/virtual_memory.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/vm_interpreted.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_interpreted.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_interpreted.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/allocator.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/allocator.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/allocator.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/assembly_generator_x86.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/assembly_generator_x86.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/assembly_generator_x86.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/instruction.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/instruction.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/instruction.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/randomx.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/randomx.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/randomx.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/superscalar.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/superscalar.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/superscalar.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/vm_compiled.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_compiled.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_compiled.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/vm_interpreted_light.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_interpreted_light.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_interpreted_light.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/argon2_core.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_core.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/argon2_core.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/blake2_generator.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/blake2_generator.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/blake2_generator.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/instructions_portable.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/instructions_portable.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/instructions_portable.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/reciprocal.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/reciprocal.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/reciprocal.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/virtual_machine.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/virtual_machine.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/virtual_machine.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/vm_compiled_light.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_compiled_light.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/vm_compiled_light.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/blake2/blake2b.c.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/blake2/blake2b.c",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/blake2/blake2b.c"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -o randomx/CMakeFiles/randomx.dir/src/jit_compiler_a64_static.S.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/jit_compiler_a64_static.S",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/jit_compiler_a64_static.S"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIC -std=gnu++11 -o randomx/CMakeFiles/randomx.dir/src/jit_compiler_a64.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/jit_compiler_a64.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/jit_compiler_a64.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIE -std=gnu++11 -o randomx/CMakeFiles/randomx-tests.dir/src/tests/tests.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/tests.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/tests.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIE -std=gnu++11 -o randomx/CMakeFiles/randomx-codegen.dir/src/tests/code-generator.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/code-generator.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/code-generator.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIE -std=gnu++11 -o randomx/CMakeFiles/randomx-benchmark.dir/src/tests/benchmark.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/benchmark.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/benchmark.cpp"
+},
+{
+  "directory": "/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a",
+  "command": "/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/tmp/claude-0/s/758204727965/scratchpad/sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DHAVE_HWCAP -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O2 -march=armv8-a+crypto -fno-limit-debug-info  -fPIE -std=gnu++11 -o randomx/CMakeFiles/randomx-benchmark.dir/src/tests/affinity.cpp.o -c /home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/affinity.cpp",
+  "file": "/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/tests/affinity.cpp"
+}
+]

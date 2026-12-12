@@ -1,0 +1,17 @@
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/alexevs_qminer.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/edit_cache.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/rebuild_cache.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/list_install_components.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/install.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/install/local.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/CMakeFiles/install/strip.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/randomx.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/randomx-tests.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/randomx-codegen.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/randomx-benchmark.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/edit_cache.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/rebuild_cache.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/list_install_components.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/install.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/install/local.dir
+/home/user/alexevs-quantumminer/android/app/.cxx/Debug/613k4g3t/arm64-v8a/randomx/CMakeFiles/install/strip.dir

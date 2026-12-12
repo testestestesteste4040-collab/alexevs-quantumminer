@@ -1,0 +1,2 @@
+/home/user/alexevs-quantumminer/android/app/src/main/cpp/CMakeLists.txt
+/home/user/alexevs-quantumminer/desktop/third_party/RandomX/CMakeLists.txt

@@ -1,0 +1,1 @@
+/home/user/alexevs-quantumminer/desktop/third_party/RandomX/src/jit_compiler_a64_static.S
