@@ -49,6 +49,9 @@ using relogio = std::chrono::steady_clock;
 static const char* VERSAO = "2.3.2";
 static const char* AGENTE = "AlexeVS-QuantumMiner/2.3.2";
 static std::atomic<bool> g_sair{false};
+#ifdef QMINER_LIB
+void qminer_gui_sair() { g_sair = true; }
+#endif
 
 // ---------------- utilidades ----------------
 static std::string hex(const uint8_t* p, size_t n) {
@@ -595,7 +598,11 @@ static void atender(sock_t c, Minerador& m, Config& cfg) {
 
 static void ao_sinal(int) { g_sair = true; }
 
+#ifdef QMINER_LIB
+int qminer_gui_main(int argc, char** argv) {  // versão biblioteca (APK): chamada pela thread JNI
+#else
 int main(int argc, char** argv) {
+#endif
   bool abrir = true;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
