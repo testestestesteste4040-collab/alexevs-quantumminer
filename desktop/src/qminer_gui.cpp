@@ -46,8 +46,8 @@ typedef int sock_t;
 
 using json = nlohmann::json;
 using relogio = std::chrono::steady_clock;
-static const char* VERSAO = "2.3.2";
-static const char* AGENTE = "AlexeVS-QuantumMiner/2.3.2";
+static const char* VERSAO = "2.4.0";
+static const char* AGENTE = "AlexeVS-QuantumMiner/2.4.0";
 static std::atomic<bool> g_sair{false};
 #ifdef QMINER_LIB
 void qminer_gui_sair() { g_sair = true; }
@@ -130,6 +130,7 @@ static bool bateria_termux(double& pct, double& temp) {
 // ---------------- configuração ----------------
 struct Config {
   std::string pool = "gulf.moneroocean.stream:10001", carteira, senha = "qminer";  // menor dificuldade (10000) e saque mínimo baixo: bom para celular
+  std::string algo = "rx/0";  // "rx/0" (RandomX, motor próprio) ou "minotaurx" (motor externo cpuminer-opt, ex.: ZPool)
   unsigned threads = 1, duty = 100, dif_fixa = 0; double max_temp = 0, bat_min = 50; bool sem_leitura_bateria_ok = false;
 };
 static std::string arq_config() {
@@ -140,7 +141,7 @@ static std::string arq_config() {
   return std::string(h ? h : ".") + "/.qminer-gui.json";
 }
 static json cfg_json(const Config& c) {
-  return {{"pool", c.pool}, {"carteira", c.carteira}, {"senha", c.senha}, {"threads", c.threads}, {"duty", c.duty},
+  return {{"algo", c.algo}, {"pool", c.pool}, {"carteira", c.carteira}, {"senha", c.senha}, {"threads", c.threads}, {"duty", c.duty},
           {"max_temp", c.max_temp}, {"bat_min", c.bat_min}, {"dif_fixa", c.dif_fixa}, {"sem_leitura_bateria_ok", c.sem_leitura_bateria_ok}};
 }
 static bool carteira_valida(const std::string& w) {
@@ -154,7 +155,7 @@ static bool carteira_valida(const std::string& w) {
 static std::string cfg_de_json(const json& j, Config& c) {
   try {
     c.pool = j.at("pool").get<std::string>(); c.carteira = j.at("carteira").get<std::string>();
-    c.senha = j.value("senha", std::string("qminer"));
+    c.senha = j.value("senha", std::string("qminer")); c.algo = j.value("algo", std::string("rx/0"));
     c.threads = j.at("threads").get<unsigned>(); c.duty = j.at("duty").get<unsigned>();
     c.max_temp = j.at("max_temp").get<double>(); c.bat_min = j.at("bat_min").get<double>();
     c.sem_leitura_bateria_ok = j.value("sem_leitura_bateria_ok", false);
@@ -165,9 +166,14 @@ static std::string cfg_de_json(const json& j, Config& c) {
   std::string host = c.pool.substr(0, p); int porta = atoi(c.pool.substr(p + 1).c_str());
   if (porta < 1 || porta > 65535 || host.size() > 253) return "porta inválida";
   for (char ch : host) if (!isalnum((unsigned char)ch) && ch != '.' && ch != '-') return "host da pool inválido";
-  if (!carteira_valida(c.carteira)) return "carteira Monero inválida (95 ou 106 caracteres, começa com 4 ou 8)";
+  if (c.algo != "rx/0" && c.algo != "minotaurx") return "algoritmo desconhecido (use rx/0 ou minotaurx)";
+  if (c.algo == "minotaurx") {
+    if (eh_android()) return "minotaurx ainda não tem controle de bateria/temperatura no Android: use rx/0 no celular";
+    if (c.carteira.size() < 20 || c.carteira.size() > 64) return "carteira inválida (endereço da moeda de pagamento, 20 a 64 caracteres)";
+    for (char ch : c.carteira) if (!isalnum((unsigned char)ch)) return "carteira: só letras e números";
+  } else if (!carteira_valida(c.carteira)) return "carteira Monero inválida (95 ou 106 caracteres, começa com 4 ou 8)";
   if (c.senha.size() > 64) return "senha/nome do minerador muito longo";
-  for (char ch : c.senha) if (!isalnum((unsigned char)ch) && ch != '-' && ch != '_' && ch != '.' && ch != ':') return "senha/nome do minerador: use letras, números, - _ . :";
+  for (char ch : c.senha) if (!isalnum((unsigned char)ch) && ch != '-' && ch != '_' && ch != '.' && ch != ':' && ch != '=' && ch != ',') return "senha/nome do minerador: use letras, números, - _ . : = ,";
   unsigned hw = std::max(1u, std::thread::hardware_concurrency());
   if (c.threads < 1 || c.threads > hw) return "threads deve estar entre 1 e " + std::to_string(hw);
   if (c.duty < 10 || c.duty > 100) return "limite de energia deve estar entre 10 e 100%";
@@ -502,8 +508,9 @@ label{display:block;margin:10px 0 4px;color:#b8c0d6;font-size:13px}input{width:1
 <div><div class="k">bateria</div><div class="v" id="bt">—</div></div><div><div class="k">tempo</div><div class="v" id="tm">—</div></div>
 <div><div class="k">hashes</div><div class="v" id="hs">0</div></div></div></div>
 <div class="card"><label>Pool (host:porta, sem TLS)</label><input id="pool" list="pools"><datalist id="pools">
-<option value="gulf.moneroocean.stream:10001"><option value="pool.supportxmr.com:3333"><option value="pool.hashvault.pro:80"></datalist>
-<label>Sua carteira Monero</label><input id="carteira" placeholder="4... ou 8..." autocomplete="off" spellcheck="false">
+<option value="gulf.moneroocean.stream:10001"><option value="pool.supportxmr.com:3333"><option value="pool.hashvault.pro:80"><option value="minotaurx.na.mine.zpool.ca:7019"></datalist>
+<label>Algoritmo</label><select id="algo"><option value="rx/0">RandomX (Monero) — motor próprio</option><option value="minotaurx">MinotaurX (ZPool) — motor cpuminer-opt</option></select>
+<label>Sua carteira (Monero para RandomX; endereço BTC etc. para ZPool)</label><input id="carteira" placeholder="4... ou 8..." autocomplete="off" spellcheck="false">
 <label>Nome deste aparelho (vai como senha na pool)</label><input id="senha">
 <div class="row"><div><label>Threads (máx. __HW__)</label><input id="threads" type="number" min="1" max="__HW__"></div>
 <div><label>Energia (% do tempo)</label><input id="duty" type="number" min="10" max="100"></div></div>
@@ -515,7 +522,7 @@ label{display:block;margin:10px 0 4px;color:#b8c0d6;font-size:13px}input{width:1
 <div class="card"><div class="k">registro</div><pre id="log"></pre></div>
 <p class="k">Sem taxa escondida. Só minera quando você aperta Iniciar. Fechar o programa para tudo.</p></main><script>
 const T="__TOKEN__",H={"X-Token":T,"Content-Type":"application/json"},$=i=>document.getElementById(i);
-const campos=["pool","carteira","senha","threads","duty","max_temp","bat_min","dif_fixa"];
+const campos=["algo","pool","carteira","senha","threads","duty","max_temp","bat_min","dif_fixa"];
 async function api(c,b){const r=await fetch("/api/"+c,{method:b===undefined?"GET":"POST",headers:H,body:b===undefined?undefined:JSON.stringify(b)});return r.json()}
 function fmt(s){s=+s;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+"h"+String(m).padStart(2,"0")+"m"}
 async function carregar(){const c=await api("config");for(const k of campos)$(k).value=c[k];$("sem_leitura_bateria_ok").checked=!!c.sem_leitura_bateria_ok}
@@ -540,6 +547,84 @@ static void responder(sock_t c, int cod, const std::string& tipo, const std::str
   size_t off = 0; while (off < r.size()) { int n = send(c, r.data() + off, (int)(r.size() - off), 0); if (n <= 0) break; off += n; }
 }
 static std::string minusc(std::string s) { for (auto& ch : s) ch = (char)tolower((unsigned char)ch); return s; }
+
+
+// ---------------- motor externo (minotaurx via cpuminer-opt) ----------------
+// Roda o cpuminer-opt (GPLv2, https://github.com/JayDDee/cpuminer-opt) como processo filho, sem shell:
+// os argumentos vão direto ao execv, já validados (host, carteira, senha só com caracteres seguros).
+#ifndef _WIN32
+#include <sys/wait.h>
+#include <sys/resource.h>
+#include <fcntl.h>
+class MotorExterno {
+ public:
+  std::atomic<bool> ativo{false};
+  std::atomic<uint64_t> aceitas{0}, rejeitadas{0};
+  std::atomic<double> hashrate{0};
+  static std::string achar_binario() {
+    if (const char* e = getenv("QMINER_MOTOR")) if (access(e, X_OK) == 0) return e;
+    char b[4096]; ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1);
+    if (n > 0) { b[n] = 0; std::string d(b); d = d.substr(0, d.rfind('/')); for (const char* nome : {"/cpuminer-opt", "/cpuminer"}) if (access((d + nome).c_str(), X_OK) == 0) return d + nome; }
+    return "";
+  }
+  std::string iniciar(const Config& c) {
+    std::lock_guard<std::mutex> l(mx_);
+    if (ativo) return "já está minerando";
+    std::string bin = achar_binario();
+    if (bin.empty()) return "motor minotaurx não encontrado: coloque o 'cpuminer-opt' (ou 'cpuminer') ao lado do qminer-gui, ou defina QMINER_MOTOR";
+    int fd[2]; if (pipe(fd) != 0) return "falha ao criar pipe";
+    std::string url = "stratum+tcp://" + c.pool, thr = std::to_string(c.threads);
+    pid_ = fork();
+    if (pid_ < 0) { close(fd[0]); close(fd[1]); return "falha ao iniciar o motor"; }
+    if (pid_ == 0) {
+      dup2(fd[1], 1); dup2(fd[1], 2); close(fd[0]); close(fd[1]);
+      setpriority(PRIO_PROCESS, 0, 10);
+      const char* av[] = {bin.c_str(), "-a", "minotaurx", "-o", url.c_str(), "-u", c.carteira.c_str(), "-p", c.senha.c_str(), "-t", thr.c_str(), "--no-color", nullptr};
+      execv(bin.c_str(), (char* const*)av); _exit(127);
+    }
+    close(fd[1]); fd_ = fd[0]; aceitas = 0; rejeitadas = 0; hashrate = 0; ativo = true;
+    log("minotaurx iniciado: " + c.pool + ", " + thr + " thread(s) (motor " + bin + ")");
+    leitor_ = std::thread([this] { ler(); });
+    return "";
+  }
+  void parar() {
+    std::lock_guard<std::mutex> l(mx_);
+    if (!ativo) return;
+    ativo = false; kill(pid_, SIGTERM);
+    for (int i = 0; i < 30; i++) { if (waitpid(pid_, nullptr, WNOHANG) != 0) { pid_ = -1; break; } usleep(100000); }
+    if (pid_ > 0) { kill(pid_, SIGKILL); waitpid(pid_, nullptr, 0); }
+    if (leitor_.joinable()) leitor_.join();
+    close(fd_); hashrate = 0; log("minotaurx parado. Aceitas: " + std::to_string(aceitas.load()) + ", rejeitadas: " + std::to_string(rejeitadas.load()));
+  }
+ private:
+  std::mutex mx_; pid_t pid_ = -1; int fd_ = -1; std::thread leitor_;
+  void linha(const std::string& s) {
+    std::string baixa; for (char ch : s) baixa += (char)tolower((unsigned char)ch);
+    if (baixa.find("rejected") != std::string::npos && baixa.find("accepted") == std::string::npos) rejeitadas++;
+    else if (baixa.find("accepted") != std::string::npos && baixa.find("share") == std::string::npos) aceitas++;
+    else if (baixa.find("accepted") != std::string::npos) aceitas++;
+    size_t t = baixa.find("total:");
+    if (t != std::string::npos) { double v = atof(baixa.c_str() + t + 6); size_t hs = baixa.find("h/s", t); if (hs != std::string::npos && hs > 0) { char u = baixa[hs - 1]; if (u == 'k') v *= 1e3; else if (u == 'm') v *= 1e6; } hashrate = v; }
+    log("[motor] " + s.substr(0, 160));
+  }
+  void ler() {
+    std::string acc; char b[1024];
+    while (ativo) {
+      ssize_t n = read(fd_, b, sizeof b); if (n <= 0) break;
+      acc.append(b, n); size_t p;
+      while ((p = acc.find('\n')) != std::string::npos) { linha(acc.substr(0, p)); acc.erase(0, p + 1); }
+    }
+  }
+};
+#else
+class MotorExterno {
+ public:
+  std::atomic<bool> ativo{false}; std::atomic<uint64_t> aceitas{0}, rejeitadas{0}; std::atomic<double> hashrate{0};
+  std::string iniciar(const Config&) { return "minotaurx ainda não está disponível no Windows"; }
+  void parar() {}
+};
+#endif
+static MotorExterno g_motor;
 
 static void atender(sock_t c, Minerador& m, Config& cfg) {
 #ifdef _WIN32
@@ -577,17 +662,17 @@ static void atender(sock_t c, Minerador& m, Config& cfg) {
   if (token != g_token) { responder(c, 403, "application/json", R"({"erro":"token inválido"})"); return; }
   const std::string api = caminho.substr(5);
   if (metodo == "GET" && api == "estado") {
-    json e = m.estado(); { std::lock_guard<std::mutex> l(g_log_mx); e["log"] = json(std::vector<std::string>(g_log.end() - std::min<size_t>(g_log.size(), 40), g_log.end())); }
+    json e = m.estado(); if (g_motor.ativo) { e["ativo"] = true; e["conectado"] = true; e["hashrate"] = g_motor.hashrate.load(); e["aceitas"] = g_motor.aceitas.load(); e["rejeitadas"] = g_motor.rejeitadas.load(); e["pool_status"] = "motor minotaurx"; } { std::lock_guard<std::mutex> l(g_log_mx); e["log"] = json(std::vector<std::string>(g_log.end() - std::min<size_t>(g_log.size(), 40), g_log.end())); }
     responder(c, 200, "application/json", e.dump()); return;
   }
   if (metodo == "GET" && api == "config") { responder(c, 200, "application/json", cfg_json(cfg).dump()); return; }
   if (metodo == "POST" && api == "iniciar") {
     json j; try { j = json::parse(corpo); } catch (...) { responder(c, 400, "application/json", R"({"erro":"JSON inválido"})"); return; }
     Config nova; std::string e = cfg_de_json(j, nova);
-    if (e.empty()) { cfg = nova; std::ofstream(arq_config()) << cfg_json(cfg).dump(2); e = m.iniciar(cfg); }
+    if (e.empty()) { cfg = nova; std::ofstream(arq_config()) << cfg_json(cfg).dump(2); e = (cfg.algo == "minotaurx") ? g_motor.iniciar(cfg) : m.iniciar(cfg); }
     responder(c, 200, "application/json", json{{"erro", e}}.dump()); return;
   }
-  if (metodo == "POST" && api == "parar") { m.parar(); responder(c, 200, "application/json", "{}"); return; }
+  if (metodo == "POST" && api == "parar") { m.parar(); g_motor.parar(); responder(c, 200, "application/json", "{}"); return; }
   if (metodo == "POST" && api == "autoteste") {
     if (m.ativo) { responder(c, 200, "application/json", R"({"erro":"pare a mineração antes do autoteste"})"); return; }
     std::string d; bool ok = autoteste(d); log(std::string("autoteste RandomX v1: ") + (ok ? "OK" : "FALHOU"));
@@ -658,7 +743,7 @@ int main(int argc, char** argv) {
     FECHAR(c);
   }
   log("saindo...");
-  m.parar();
+  m.parar(); g_motor.parar();
   FECHAR(srv);
   return 0;
 }
