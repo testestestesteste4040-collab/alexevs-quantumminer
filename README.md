@@ -20,3 +20,6 @@ Créditos e licenças: veja CREDITOS.md. Pendências: PENDENCIAS.md. Estado: **b
   ```
 - Vale para o `qminer-gui` (RandomX e MinotaurX). O CLI `qminer` é só benchmark/autoteste e não minera.
 - O código é aberto: quem não aceitar a taxa pode compilar sem as carteiras.
+
+## Assistente de configuração e instalação
+`bash wizard/qminer-wizard.sh --dir <pasta com qminer-gui/cpuminer-opt>` pergunta o algoritmo, a pool, a carteira, o nome/senha e as threads, valida tudo, grava `~/.qminer-gui.json` (permissão 600), instala os binários em `~/.local/share/qminer` (Termux: `~/qminer`), cria o launcher `qminer-start` e roda o autoteste. Opções: `--prefix`, `--servico` (cria, sem habilitar, um serviço systemd de usuário) e `--sim` (aceita os padrões; exige `QMINER_CARTEIRA`). Não inicia a mineração: ela só começa pelo botão "Iniciar" do GUI.
