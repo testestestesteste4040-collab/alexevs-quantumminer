@@ -30,6 +30,7 @@ public class MinerService extends Service {
   }
   static volatile String erro = null;   // motivo da falha ao subir o motor (mostrado na tela)
   private PowerManager.WakeLock wake; private WifiManager.WifiLock wifi;
+  private java.io.File marca; private boolean retomou, estavaAtivo;
   private volatile boolean rodando; private Thread poll; private volatile String token; private String ultimo = "";
 
   @Override public void onCreate() {
@@ -48,6 +49,7 @@ public class MinerService extends Service {
     } catch (Throwable t) { erro = "wakelock: " + t; }
     try { Native.iniciar(getFilesDir().getAbsolutePath()); }
     catch (Throwable t) { erro = "motor nativo: " + t + " (ABI do aparelho: " + String.join(",", Build.SUPPORTED_ABIS) + ")"; }
+    marca = new java.io.File(getFilesDir(), "retomar");   // existe enquanto a mineração está ligada; se o Android matar o app, ela é retomada
     rodando = true;
     poll = new Thread(this::laco, "qminer-status"); poll.setDaemon(true); poll.start();
   }
@@ -55,7 +57,7 @@ public class MinerService extends Service {
   @Override public int onStartCommand(Intent i, int flags, int id) {
     String a = i == null ? null : i.getAction();
     if (ACAO_PARAR.equals(a)) new Thread(() -> http("POST", "/api/parar")).start();
-    else if (ACAO_SAIR.equals(a)) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
+    else if (ACAO_SAIR.equals(a)) { if (marca != null) marca.delete(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
     return START_STICKY;
   }
 
@@ -72,21 +74,36 @@ public class MinerService extends Service {
     while (rodando) {
       JSONObject e = null;
       try { if (token == null) obterToken(); if (token != null) e = estado(); } catch (Exception ex) { e = null; }
+      if (e != null) {
+        boolean ativo = e.optBoolean("ativo");
+        if (ativo) { estavaAtivo = true; try { marca.createNewFile(); } catch (Exception ex) { } }
+        else if (estavaAtivo) { estavaAtivo = false; marca.delete(); }          // o usuário parou
+        else if (!retomou && marca.exists()) { retomou = true; retomar(); }       // o app foi morto com a mineração ligada
+      }
       Status s = Status.de(e);
       String chave = s.titulo + "|" + s.texto;
       if (!chave.equals(ultimo)) { ultimo = chave; getSystemService(NotificationManager.class).notify(ID, montar(s)); }
       try { Thread.sleep(2000); } catch (InterruptedException ie) { return; }
     }
   }
+  private void retomar() {
+    try {
+      java.io.File cfg = new java.io.File(getFilesDir(), ".qminer-gui.json");
+      if (!cfg.exists()) return;
+      String corpo = new String(java.nio.file.Files.readAllBytes(cfg.toPath()), "UTF-8");
+      http("POST", "/api/iniciar", corpo);
+    } catch (Throwable t) { erro = "retomar: " + t; }
+  }
   private void obterToken() { token = Status.tokenDe(http("GET", "/")); }
   private JSONObject estado() throws Exception { String r = http("GET", "/api/estado"); if (r == null) { token = null; return null; } return new JSONObject(r); }
 
-  private String http(String metodo, String caminho) {
+  private String http(String metodo, String caminho) { return http(metodo, caminho, "{}"); }
+  private String http(String metodo, String caminho, String corpo) {
     try {
       HttpURLConnection c = (HttpURLConnection) new URL(BASE + caminho).openConnection();
       c.setRequestMethod(metodo); c.setConnectTimeout(1500); c.setReadTimeout(3000);
       if (token != null && caminho.startsWith("/api/")) { c.setRequestProperty("X-Token", token); c.setRequestProperty("Origin", BASE); }
-      if ("POST".equals(metodo)) { c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json"); try (OutputStream o = c.getOutputStream()) { o.write("{}".getBytes()); } }
+      if ("POST".equals(metodo)) { c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json"); try (OutputStream o = c.getOutputStream()) { o.write(corpo.getBytes("UTF-8")); } }
       if (c.getResponseCode() != 200) return null;
       try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()))) { StringBuilder b = new StringBuilder(); String l; while ((l = r.readLine()) != null) b.append(l).append('\n'); return b.toString(); }
     } catch (Exception e) { return null; }
