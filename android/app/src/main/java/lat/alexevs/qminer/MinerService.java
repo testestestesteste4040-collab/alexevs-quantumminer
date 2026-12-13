@@ -7,7 +7,9 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.net.wifi.WifiManager;
 import android.os.IBinder;
+import android.os.PowerManager;
 import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -20,6 +22,14 @@ import java.net.URL;
 public class MinerService extends Service {
   static final String CANAL = "mineracao", ACAO_PARAR = "lat.alexevs.qminer.PARAR", ACAO_SAIR = "lat.alexevs.qminer.SAIR";
   static final int ID = 1; static final String BASE = "http://127.0.0.1:8088";
+  /** Últimas linhas de erro do motor (stderr gravado em arquivo). Fica aqui, e não em Native, para funcionar mesmo se a .so não carregar. */
+  static String lerLog(String home) {
+    try { java.io.File f = new java.io.File(home, "qminer.log"); if (!f.exists()) return "";
+      String t = new String(java.nio.file.Files.readAllBytes(f.toPath())); return t.length() > 1500 ? t.substring(t.length() - 1500) : t;
+    } catch (Throwable e) { return ""; }
+  }
+  static volatile String erro = null;   // motivo da falha ao subir o motor (mostrado na tela)
+  private PowerManager.WakeLock wake; private WifiManager.WifiLock wifi;
   private volatile boolean rodando; private Thread poll; private volatile String token; private String ultimo = "";
 
   @Override public void onCreate() {
@@ -27,9 +37,17 @@ public class MinerService extends Service {
     NotificationManager nm = getSystemService(NotificationManager.class);
     NotificationChannel c = new NotificationChannel(CANAL, "Status da mineração", NotificationManager.IMPORTANCE_LOW);
     c.setShowBadge(false); nm.createNotificationChannel(c);
-    Native.iniciar(getFilesDir().getAbsolutePath());
     Notification n = montar(Status.de(null));
+    // startForeground ANTES de qualquer coisa que possa falhar (senão o Android mata o app em 5 s)
     if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(ID, n);
+    try {
+      PowerManager pm = getSystemService(PowerManager.class);
+      wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "qminer:mineracao"); wake.setReferenceCounted(false); wake.acquire();
+      WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+      if (wm != null) { wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "qminer:rede"); wifi.setReferenceCounted(false); wifi.acquire(); }
+    } catch (Throwable t) { erro = "wakelock: " + t; }
+    try { Native.iniciar(getFilesDir().getAbsolutePath()); }
+    catch (Throwable t) { erro = "motor nativo: " + t + " (ABI do aparelho: " + String.join(",", Build.SUPPORTED_ABIS) + ")"; }
     rodando = true;
     poll = new Thread(this::laco, "qminer-status"); poll.setDaemon(true); poll.start();
   }
@@ -38,10 +56,16 @@ public class MinerService extends Service {
     String a = i == null ? null : i.getAction();
     if (ACAO_PARAR.equals(a)) new Thread(() -> http("POST", "/api/parar")).start();
     else if (ACAO_SAIR.equals(a)) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
-    return START_NOT_STICKY;
+    return START_STICKY;
   }
 
-  @Override public void onDestroy() { rodando = false; Native.parar(); super.onDestroy(); }
+  @Override public void onDestroy() {
+    rodando = false;
+    try { Native.parar(); } catch (Throwable t) { }
+    if (wake != null && wake.isHeld()) wake.release();
+    if (wifi != null && wifi.isHeld()) wifi.release();
+    super.onDestroy();
+  }
   @Override public IBinder onBind(Intent i) { return null; }
 
   private void laco() {
