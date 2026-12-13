@@ -1,6 +1,6 @@
 // AlexeVS QuantumMiner GUI — minerador RandomX (Monero, rx/0) com interface web local e leve.
 // A interface abre no navegador em http://127.0.0.1:PORTA (só aceita conexões do próprio aparelho).
-// Sem taxa escondida, sem início automático: só minera quando o usuário aperta "Iniciar".
+// Taxa de desenvolvimento de 0,5% aberta e visível (ver QMINER_DEV_WALLET_*), sem início automático: só minera quando o usuário aperta "Iniciar".
 // Licença das dependências: RandomX (BSD-3), nlohmann/json (MIT).
 #include "randomx.h"
 #include <nlohmann/json.hpp>
@@ -49,6 +49,30 @@ using relogio = std::chrono::steady_clock;
 static const char* VERSAO = "2.4.0";
 static const char* AGENTE = "AlexeVS-QuantumMiner/2.4.0";
 static std::atomic<bool> g_sair{false};
+
+// ---- Taxa de desenvolvimento (aberta e visível) ----
+// 0,5 % do tempo: a cada ciclo de 6000 s (100 min), 30 s mineram para a carteira do desenvolvedor, na MESMA pool que você escolheu.
+// Sempre avisada no log e na tela. As carteiras entram na compilação (-DQMINER_DEV_WALLET_XMR=... / -DQMINER_DEV_WALLET_MINOTAURX=...);
+// sem carteira configurada, a taxa fica desativada e a tela diz isso.
+#ifndef QMINER_DEV_WALLET_XMR
+#define QMINER_DEV_WALLET_XMR ""
+#endif
+#ifndef QMINER_DEV_WALLET_MINOTAURX
+#define QMINER_DEV_WALLET_MINOTAURX ""
+#endif
+#ifndef QMINER_DEV_PASS_MINOTAURX
+#define QMINER_DEV_PASS_MINOTAURX "c=DGB"
+#endif
+#ifndef QMINER_TAXA_DEV_SEG
+#define QMINER_TAXA_DEV_SEG 30       // só para testes: valores diferentes mudam a porcentagem
+#define QMINER_TAXA_CICLO_SEG 6000
+#endif
+static const unsigned TAXA_DEV_SEG = QMINER_TAXA_DEV_SEG, TAXA_CICLO_SEG = QMINER_TAXA_CICLO_SEG;  // 30 / 6000 = 0,5 %
+#ifdef _WIN32
+#ifndef SHUT_RDWR
+#define SHUT_RDWR SD_BOTH
+#endif
+#endif
 #ifdef QMINER_LIB
 void qminer_gui_sair() { g_sair = true; }
 #endif
@@ -228,6 +252,7 @@ class Minerador {
     for (unsigned i = 0; i < c.threads; i++) workers_.emplace_back([this, i] { trabalhar(i); });
     stratum_ = std::thread([this] { conexao(); });
     guarda_ = std::thread([this] { vigiar(); });
+    if (taxa_xmr_ativa()) taxa_ = std::thread([this] { taxa(); });
     return "";
   }
 
@@ -239,6 +264,7 @@ class Minerador {
     workers_.clear();
     if (stratum_.joinable()) stratum_.join();
     if (guarda_.joinable()) guarda_.join();
+    if (taxa_.joinable()) taxa_.join();
     {
       std::unique_lock<std::shared_mutex> lc(cache_mx_);
       if (cache_) { randomx_release_cache(cache_); cache_ = nullptr; }
@@ -268,7 +294,8 @@ class Minerador {
   std::atomic<uint64_t> epoca_{0};
   std::vector<uint8_t> seed_atual_;
   Trabalho job_;
-  std::atomic<bool> pausado_{false}, paginas_grandes_{false}, trocando_{false};
+  std::atomic<bool> pausado_{false}, paginas_grandes_{false}, trocando_{false}, dev_{false}, forcar_{false};
+  std::thread taxa_;
   std::string motivo_pausa_, pool_status_ = "desconectado";
   std::vector<std::thread> workers_;
   std::thread stratum_, guarda_;
@@ -425,8 +452,8 @@ class Minerador {
     { std::lock_guard<std::mutex> l(pend_mx_); auto it = std::find(pendentes_.begin(), pendentes_.end(), id); if (it != pendentes_.end()) { pendentes_.erase(it); era_share = true; } }
     if (!era_share) return;
     if (!erro && j.contains("result") && j["result"].is_object() && j["result"].value("status", "") == "OK") {
-      aceitas++; log("share ACEITA (" + std::to_string(aceitas.load()) + ")");
-    } else { rejeitadas++; log("share rejeitada: " + (erro ? msg_erro(j["error"]) : std::string("sem status OK"))); }
+      if (!dev_) { aceitas++; log("share ACEITA (" + std::to_string(aceitas.load()) + ")"); } else log("share da taxa de desenvolvimento aceita");
+    } else if (dev_) { log("share da taxa de desenvolvimento rejeitada"); } else { rejeitadas++; log("share rejeitada: " + (erro ? msg_erro(j["error"]) : std::string("sem status OK"))); }
   }
 
   void conexao() {
@@ -452,7 +479,7 @@ class Minerador {
       int um = 1; setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char*)&um, sizeof um);
       { std::lock_guard<std::mutex> l(env_mx_); sock_ = s; }
       enviar({{"id", 1}, {"jsonrpc", "2.0"}, {"method", "login"},
-              {"params", {{"login", cfg_.dif_fixa ? cfg_.carteira + "+" + std::to_string(cfg_.dif_fixa) : cfg_.carteira}, {"pass", cfg_.senha}, {"agent", AGENTE}, {"algo", {"rx/0"}}}}});
+              {"params", {{"login", dev_ ? std::string(QMINER_DEV_WALLET_XMR) : (cfg_.dif_fixa ? cfg_.carteira + "+" + std::to_string(cfg_.dif_fixa) : cfg_.carteira)}, {"pass", dev_ ? std::string("qminer-dev") : cfg_.senha}, {"agent", AGENTE}, {"algo", {"rx/0"}}}}});
       std::string buf; char b[4096]; auto ultimo_dado = relogio::now();
       while (ativo) {
         int n = recv(s, b, sizeof b, 0);
@@ -480,10 +507,24 @@ class Minerador {
       }
       { std::lock_guard<std::mutex> l(env_mx_); sock_ = INVALID_SOCKET; }
       FECHAR(s); conectado = false;
+      if (forcar_.exchange(false)) rapido_ = true;
       // a SupportXMR fecha a cada ~5 min quem não manda share (dificuldade alta): volta em 1 s para não perder hashes
       if (ativo) { const bool r = rapido_; rapido_ = false; status(r ? "reconectando" : "reconectando em 10 s"); esperar(r ? 1 : 10); }
     }
     status("desconectado");
+  }
+  // Taxa de desenvolvimento: troca a conexão para a carteira do desenvolvedor por TAXA_DEV_SEG a cada TAXA_CICLO_SEG.
+  static bool taxa_xmr_ativa() { return carteira_valida(QMINER_DEV_WALLET_XMR); }
+  void derrubar_conexao() { forcar_ = true; std::lock_guard<std::mutex> l(env_mx_); if (sock_ != INVALID_SOCKET) shutdown(sock_, SHUT_RDWR); }
+  void taxa() {
+    while (ativo) {
+      esperar((int)(TAXA_CICLO_SEG - TAXA_DEV_SEG));
+      if (!ativo) break;
+      log("[taxa de desenvolvimento 0,5%] " + std::to_string(TAXA_DEV_SEG) + " s para a carteira do desenvolvedor");
+      dev_ = true; derrubar_conexao(); esperar((int)TAXA_DEV_SEG);
+      dev_ = false; derrubar_conexao(); log("[taxa de desenvolvimento] fim: voltando para a sua carteira");
+    }
+    dev_ = false;
   }
   void esperar(int seg) { for (int i = 0; i < seg * 10 && ativo; i++) std::this_thread::sleep_for(std::chrono::milliseconds(100)); }
 };
@@ -520,7 +561,7 @@ label{display:block;margin:10px 0 4px;color:#b8c0d6;font-size:13px}input{width:1
 <label class="chk"><input type="checkbox" id="sem_leitura_bateria_ok"> Sem leitura de bateria: eu vigio a bateria</label>
 <div id="err"></div><button id="ini">Iniciar mineração</button><button id="par">Parar</button><button id="tst">Autoteste RandomX</button></div>
 <div class="card"><div class="k">registro</div><pre id="log"></pre></div>
-<p class="k">Sem taxa escondida. Só minera quando você aperta Iniciar. Fechar o programa para tudo.</p></main><script>
+<p class="k">Taxa de desenvolvimento: __TAXA__ Só minera quando você aperta Iniciar. Fechar o programa para tudo.</p></main><script>
 const T="__TOKEN__",H={"X-Token":T,"Content-Type":"application/json"},$=i=>document.getElementById(i);
 const campos=["algo","pool","carteira","senha","threads","duty","max_temp","bat_min","dif_fixa"];
 async function api(c,b){const r=await fetch("/api/"+c,{method:b===undefined?"GET":"POST",headers:H,body:b===undefined?undefined:JSON.stringify(b)});return r.json()}
@@ -562,6 +603,7 @@ class MotorExterno {
   std::atomic<bool> ativo{false};
   std::atomic<uint64_t> aceitas{0}, rejeitadas{0};
   std::atomic<double> hashrate{0};
+  static bool taxa_ativa() { std::string w = QMINER_DEV_WALLET_MINOTAURX; if (w.size() < 20 || w.size() > 64) return false; for (char ch : w) if (!isalnum((unsigned char)ch)) return false; return true; }
   static std::string achar_binario() {
     if (const char* e = getenv("QMINER_MOTOR")) if (access(e, X_OK) == 0) return e;
     char b[4096]; ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1);
@@ -571,47 +613,76 @@ class MotorExterno {
   std::string iniciar(const Config& c) {
     std::lock_guard<std::mutex> l(mx_);
     if (ativo) return "já está minerando";
-    std::string bin = achar_binario();
-    if (bin.empty()) return "motor minotaurx não encontrado: coloque o 'cpuminer-opt' (ou 'cpuminer') ao lado do qminer-gui, ou defina QMINER_MOTOR";
-    int fd[2]; if (pipe(fd) != 0) return "falha ao criar pipe";
-    std::string url = "stratum+tcp://" + c.pool, thr = std::to_string(c.threads);
-    pid_ = fork();
-    if (pid_ < 0) { close(fd[0]); close(fd[1]); return "falha ao iniciar o motor"; }
-    if (pid_ == 0) {
-      dup2(fd[1], 1); dup2(fd[1], 2); close(fd[0]); close(fd[1]);
-      setpriority(PRIO_PROCESS, 0, 10);
-      const char* av[] = {bin.c_str(), "-a", "minotaurx", "-o", url.c_str(), "-u", c.carteira.c_str(), "-p", c.senha.c_str(), "-t", thr.c_str(), "--no-color", nullptr};
-      execv(bin.c_str(), (char* const*)av); _exit(127);
-    }
-    close(fd[1]); fd_ = fd[0]; aceitas = 0; rejeitadas = 0; hashrate = 0; ativo = true;
-    log("minotaurx iniciado: " + c.pool + ", " + thr + " thread(s) (motor " + bin + ")");
-    leitor_ = std::thread([this] { ler(); });
+    bin_ = achar_binario();
+    if (bin_.empty()) return "motor minotaurx não encontrado: coloque o 'cpuminer-opt' (ou 'cpuminer') ao lado do qminer-gui, ou defina QMINER_MOTOR";
+    cfg_ = c; aceitas = 0; rejeitadas = 0; hashrate = 0;
+    std::string e = lancar(c.carteira, c.senha, false); if (!e.empty()) return e;
+    ativo = true;
+    log("minotaurx iniciado: " + c.pool + ", " + std::to_string(c.threads) + " thread(s) (motor " + bin_ + ")");
+    if (taxa_ativa()) taxa_ = std::thread([this] { ciclo_taxa(); });
     return "";
   }
   void parar() {
     std::lock_guard<std::mutex> l(mx_);
     if (!ativo) return;
-    ativo = false; kill(pid_, SIGTERM);
-    for (int i = 0; i < 30; i++) { if (waitpid(pid_, nullptr, WNOHANG) != 0) { pid_ = -1; break; } usleep(100000); }
-    if (pid_ > 0) { kill(pid_, SIGKILL); waitpid(pid_, nullptr, 0); }
-    if (leitor_.joinable()) leitor_.join();
-    close(fd_); hashrate = 0; log("minotaurx parado. Aceitas: " + std::to_string(aceitas.load()) + ", rejeitadas: " + std::to_string(rejeitadas.load()));
+    ativo = false;
+    if (taxa_.joinable()) taxa_.join();
+    matar(); hashrate = 0;
+    log("minotaurx parado. Aceitas: " + std::to_string(aceitas.load()) + ", rejeitadas: " + std::to_string(rejeitadas.load()));
   }
  private:
-  std::mutex mx_; pid_t pid_ = -1; int fd_ = -1; std::thread leitor_;
+  std::mutex mx_, proc_mx_; Config cfg_; std::string bin_; pid_t pid_ = -1; int fd_ = -1; std::thread leitor_, taxa_; std::atomic<bool> dev_{false};
+  // Sobe o cpuminer-opt como processo filho (sem shell; argumentos já validados).
+  std::string lancar(const std::string& carteira, const std::string& senha, bool dev) {
+    std::lock_guard<std::mutex> l(proc_mx_);
+    int fd[2]; if (pipe(fd) != 0) return "falha ao criar pipe";
+    std::string url = "stratum+tcp://" + cfg_.pool, thr = std::to_string(cfg_.threads);
+    pid_t pid = fork();
+    if (pid < 0) { close(fd[0]); close(fd[1]); return "falha ao iniciar o motor"; }
+    if (pid == 0) {
+      dup2(fd[1], 1); dup2(fd[1], 2); close(fd[0]); close(fd[1]);
+      setpriority(PRIO_PROCESS, 0, 10);
+      const char* av[] = {bin_.c_str(), "-a", "minotaurx", "-o", url.c_str(), "-u", carteira.c_str(), "-p", senha.c_str(), "-t", thr.c_str(), "--no-color", nullptr};
+      execv(bin_.c_str(), (char* const*)av); _exit(127);
+    }
+    close(fd[1]); pid_ = pid; fd_ = fd[0]; dev_ = dev;
+    leitor_ = std::thread([this, f = fd[0]] { ler(f); });
+    return "";
+  }
+  void matar() {
+    std::lock_guard<std::mutex> l(proc_mx_);
+    if (pid_ <= 0) return;
+    kill(pid_, SIGTERM);
+    for (int i = 0; i < 30; i++) { if (waitpid(pid_, nullptr, WNOHANG) != 0) { pid_ = -1; break; } usleep(100000); }
+    if (pid_ > 0) { kill(pid_, SIGKILL); waitpid(pid_, nullptr, 0); pid_ = -1; }
+    if (leitor_.joinable()) leitor_.join();
+    close(fd_); fd_ = -1;
+  }
+  void espera(unsigned seg) { for (unsigned i = 0; i < seg * 10 && ativo; i++) usleep(100000); }
+  // Taxa de desenvolvimento (0,5 %): TAXA_DEV_SEG a cada TAXA_CICLO_SEG, mesma pool, sempre registrada no log.
+  void ciclo_taxa() {
+    while (ativo) {
+      espera(TAXA_CICLO_SEG - TAXA_DEV_SEG); if (!ativo) break;
+      log("[taxa de desenvolvimento 0,5%] " + std::to_string(TAXA_DEV_SEG) + " s para a carteira do desenvolvedor");
+      matar(); if (!lancar(QMINER_DEV_WALLET_MINOTAURX, QMINER_DEV_PASS_MINOTAURX, true).empty()) { log("[taxa] falha ao iniciar; voltando"); }
+      espera(TAXA_DEV_SEG);
+      matar(); if (ativo) { lancar(cfg_.carteira, cfg_.senha, false); log("[taxa de desenvolvimento] fim: voltando para a sua carteira"); }
+    }
+  }
   void linha(const std::string& s) {
     std::string baixa; for (char ch : s) baixa += (char)tolower((unsigned char)ch);
-    if (baixa.find("rejected") != std::string::npos && baixa.find("accepted") == std::string::npos) rejeitadas++;
-    else if (baixa.find("accepted") != std::string::npos && baixa.find("share") == std::string::npos) aceitas++;
-    else if (baixa.find("accepted") != std::string::npos) aceitas++;
+    if (!dev_) {
+      if (baixa.find("rejected") != std::string::npos && baixa.find("accepted") == std::string::npos) rejeitadas++;
+      else if (baixa.find("accepted") != std::string::npos) aceitas++;
+    }
     size_t t = baixa.find("total:");
     if (t != std::string::npos) { double v = atof(baixa.c_str() + t + 6); size_t hs = baixa.find("h/s", t); if (hs != std::string::npos && hs > 0) { char u = baixa[hs - 1]; if (u == 'k') v *= 1e3; else if (u == 'm') v *= 1e6; } hashrate = v; }
-    log("[motor] " + s.substr(0, 160));
+    log(std::string(dev_ ? "[motor/taxa] " : "[motor] ") + s.substr(0, 160));
   }
-  void ler() {
+  void ler(int fd) {
     std::string acc; char b[1024];
-    while (ativo) {
-      ssize_t n = read(fd_, b, sizeof b); if (n <= 0) break;
+    while (true) {
+      ssize_t n = read(fd, b, sizeof b); if (n <= 0) break;
       acc.append(b, n); size_t p;
       while ((p = acc.find('\n')) != std::string::npos) { linha(acc.substr(0, p)); acc.erase(0, p + 1); }
     }
@@ -621,12 +692,19 @@ class MotorExterno {
 class MotorExterno {
  public:
   std::atomic<bool> ativo{false}; std::atomic<uint64_t> aceitas{0}, rejeitadas{0}; std::atomic<double> hashrate{0};
+  static bool taxa_ativa() { return false; }
   std::string iniciar(const Config&) { return "minotaurx ainda não está disponível no Windows"; }
   void parar() {}
 };
 #endif
 static MotorExterno g_motor;
 
+static std::string taxa_texto() {
+  const bool xmr = carteira_valida(QMINER_DEV_WALLET_XMR), mx = MotorExterno::taxa_ativa();
+  if (!xmr && !mx) return "desativada (esta compilação não tem carteira do desenvolvedor).";
+  return "0,5% do tempo (" + std::to_string(TAXA_DEV_SEG) + " s a cada " + std::to_string(TAXA_CICLO_SEG / 60) + " min mineram para o desenvolvedor, na mesma pool). " +
+         std::string(xmr ? "RandomX: ativa. " : "RandomX: desativada. ") + (mx ? "MinotaurX: ativa. " : "MinotaurX: desativada. ") + "Cada troca aparece no log.";
+}
 static void atender(sock_t c, Minerador& m, Config& cfg) {
 #ifdef _WIN32
   DWORD to = 5000; setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, (const char*)&to, sizeof to);
@@ -656,7 +734,7 @@ static void atender(sock_t c, Minerador& m, Config& cfg) {
 
   if (metodo == "GET" && caminho == "/") {
     std::string h = PAGINA; auto troca = [&](const std::string& a, const std::string& n) { size_t i; while ((i = h.find(a)) != std::string::npos) h.replace(i, a.size(), n); };
-    troca("__TOKEN__", g_token); troca("__VERSAO__", VERSAO); troca("__HW__", std::to_string(std::max(1u, std::thread::hardware_concurrency())));
+    troca("__TAXA__", taxa_texto()); troca("__TOKEN__", g_token); troca("__VERSAO__", VERSAO); troca("__HW__", std::to_string(std::max(1u, std::thread::hardware_concurrency())));
     responder(c, 200, "text/html; charset=utf-8", h); return;
   }
   if (caminho.rfind("/api/", 0) != 0) { responder(c, 404, "text/plain", "não encontrado"); return; }

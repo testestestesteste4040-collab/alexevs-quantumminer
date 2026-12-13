@@ -10,3 +10,13 @@ Minerador RandomX (Monero) do ecossistema AlexeVS. Repositório privado.
 Status: mineração em pool e lucro **não comprovados**. Sem binários neste repositório.
 
 Créditos e licenças: veja CREDITOS.md. Pendências: PENDENCIAS.md. Estado: **beta** (2.4.0); a versão estável só sai depois de validação com a ZPool (ver PENDENCIAS.md).
+
+## Taxa de desenvolvimento (0,5%)
+- 0,5% do tempo de mineração: a cada 100 min, 30 s mineram para a carteira do desenvolvedor, na **mesma pool** que o usuário escolheu (30 s / 6000 s).
+- É aberta: aparece na tela do GUI, cada troca é registrada no log (`[taxa de desenvolvimento 0,5%] ...`) e as shares da taxa não entram na contagem do usuário.
+- As carteiras entram **na compilação** (nada fica escondido no binário além disso). Sem carteira configurada, a taxa fica desativada e a tela diz "desativada":
+  ```
+  cmake -S desktop -B build -DCMAKE_CXX_FLAGS='-DQMINER_DEV_WALLET_XMR="<endereço Monero>" -DQMINER_DEV_WALLET_MINOTAURX="<endereço da moeda de pagamento>" -DQMINER_DEV_PASS_MINOTAURX="c=DGB"'
+  ```
+- Vale para o `qminer-gui` (RandomX e MinotaurX). O CLI `qminer` é só benchmark/autoteste e não minera.
+- O código é aberto: quem não aceitar a taxa pode compilar sem as carteiras.
