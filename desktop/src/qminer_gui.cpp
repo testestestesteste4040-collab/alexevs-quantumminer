@@ -535,7 +535,8 @@ $("ini").onclick=async()=>{const b={};for(const k of campos)b[k]=["threads","dut
 b.sem_leitura_bateria_ok=$("sem_leitura_bateria_ok").checked;const r=await api("iniciar",b);$("err").textContent=r.erro||"";atualizar()};
 $("par").onclick=async()=>{$("par").disabled=true;await api("parar",{});atualizar()};
 $("tst").onclick=async()=>{$("err").textContent="testando...";const r=await api("autoteste",{});$("err").textContent=r.erro||(r.ok?"✔ RandomX igual ao vetor oficial":"✘ falhou: "+r.hash)};
-carregar();atualizar();setInterval(atualizar,2000);</script></body></html>)HTML";
+carregar();atualizar();setInterval(atualizar,2000);</script>
+<p style="font-size:11px;color:#889;margin-top:18px">Baseado em RandomX (tevador / The Monero Project, BSD-3), nlohmann/json (Niels Lohmann, MIT) e, para MinotaurX, cpuminer-opt (Jay D Dee e colaboradores, GPLv2) com yespower (Colin Percival, Alexander Peslyak). Créditos completos: CREDITOS.md</p></body></html>)HTML";
 
 // ---------------- servidor HTTP local ----------------
 static std::string g_token;

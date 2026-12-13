@@ -8,3 +8,5 @@ Minerador RandomX (Monero) do ecossistema AlexeVS. Repositório privado.
 - `OTIMIZACAO-COM-PROVA.md`: medições de desempenho.
 
 Status: mineração em pool e lucro **não comprovados**. Sem binários neste repositório.
+
+Créditos e licenças: veja CREDITOS.md. Pendências: PENDENCIAS.md. Estado: **beta** (2.4.0); a versão estável só sai depois de validação com a ZPool (ver PENDENCIAS.md).
