@@ -36,3 +36,5 @@
 3488	3517	1797116199014467375	/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/randomx-tests	9590bb7b5ced9f59
 0	6353	1797116201834467476	CMakeFiles/alexevs_qminer.dir/home/user/alexevs-quantumminer/desktop/src/qminer_gui.cpp.o	f3b328b26a8e36e6
 6353	6383	1797116201882467478	/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/libalexevs_qminer.so	505d31085e9557bd
+4	7011	1797171030045817085	CMakeFiles/alexevs_qminer.dir/home/user/alexevs-quantumminer/desktop/src/qminer_gui.cpp.o	f3b328b26a8e36e6
+7011	7124	1797171030181817090	/home/user/alexevs-quantumminer/android/app/build/intermediates/cxx/Debug/613k4g3t/obj/arm64-v8a/libalexevs_qminer.so	505d31085e9557bd

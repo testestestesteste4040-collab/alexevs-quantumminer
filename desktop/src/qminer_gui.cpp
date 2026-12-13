@@ -768,6 +768,9 @@ int qminer_gui_main(int argc, char** argv) {  // versão biblioteca (APK): chama
 int main(int argc, char** argv) {
 #endif
   bool abrir = true;
+#ifdef QMINER_LIB
+  g_sair = false;  // o serviço pode reiniciar o motor no mesmo processo
+#endif
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "--port" && i + 1 < argc) { int p = atoi(argv[++i]); if (p < 1024 || p > 65535) { fprintf(stderr, "ERRO: porta entre 1024 e 65535\n"); return 2; } g_porta = p; }
