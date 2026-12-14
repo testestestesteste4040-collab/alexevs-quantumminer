@@ -17,3 +17,8 @@ O AlexeVS QuantumMiner é construído sobre o trabalho de outras pessoas. Nenhum
 - **ZPool** — pool usada nos testes de MinotaurX; não é afiliada ao projeto.
 
 Se você é autor de algum componente e a atribuição estiver incompleta ou errada, abra uma issue no repositório que corrigimos.
+
+## cpuminer-opt (motor MinotaurX do APK)
+O APK 2.5.0 inclui o `cpuminer-opt` v26.1 (Jay D Dee), licença **GPLv2**: https://github.com/JayDDee/cpuminer-opt (código-fonte e licença no repositório original).
+Compilado para Android arm64 por `android/build-cpuminer-android.sh` (único ajuste: o algoritmo m7m foi removido por exigir GMP; libcurl estática sem SSL).
+O `cpuminer-opt` roda como processo separado do `qminer-gui`; o código do QuantumMiner não é derivado dele.

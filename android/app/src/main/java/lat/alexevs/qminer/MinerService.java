@@ -9,6 +9,8 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.Settings;
@@ -61,6 +63,8 @@ public class MinerService extends Service {
       WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
       if (wm != null) { wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "qminer:rede"); wifi.setReferenceCounted(false); wifi.acquire(); }
     } catch (Throwable t) { erro = "wakelock: " + t; }
+    telemetria();   // temperatura e carga da bateria, para o controle de temperatura/bateria (RandomX e MinotaurX)
+    try { android.system.Os.setenv("QMINER_MOTOR", getApplicationInfo().nativeLibraryDir + "/libcpuminer.so", true); } catch (Throwable t) { erro = "motor minotaurx: " + t; }
     try { Native.iniciar(getFilesDir().getAbsolutePath()); }
     catch (Throwable t) { erro = "motor nativo: " + t + " (ABI do aparelho: " + String.join(",", Build.SUPPORTED_ABIS) + ")"; }
     marca = new java.io.File(getFilesDir(), "retomar");   // existe enquanto a mineração está ligada; se o Android matar o app, ela é retomada
@@ -95,12 +99,20 @@ public class MinerService extends Service {
         else if (estavaAtivo) { estavaAtivo = false; marca.delete(); }          // o usuário parou
         else if (!retomou && marca.exists()) { retomou = true; retomar(); }       // o app foi morto com a mineração ligada
       }
-      ultimoJson = e; ui.post(this::atualizarMonitor);
+      telemetria(); ultimoJson = e; ui.post(this::atualizarMonitor);
       Status s = Status.de(e);
       String chave = s.titulo + "|" + s.texto;
       if (!chave.equals(ultimo)) { ultimo = chave; getSystemService(NotificationManager.class).notify(ID, montar(s)); }
       try { Thread.sleep(2000); } catch (InterruptedException ie) { return; }
     }
+  }
+  /** O Android não deixa o app ler /sys/class/thermal; a temperatura da bateria e a carga vêm do BatteryManager. */
+  private void telemetria() {
+    try {
+      Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); if (b == null) return;
+      int t = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1), l = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), sc = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+      Native.telemetria(t > 0 ? t / 10.0 : -1, l >= 0 && sc > 0 ? l * 100.0 / sc : -1);
+    } catch (Throwable x) { }
   }
   private void retomar() {
     try {

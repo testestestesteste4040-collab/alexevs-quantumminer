@@ -4,10 +4,29 @@ android {
   compileSdk 34
   ndkVersion '27.2.12479018'
   defaultConfig {
-    applicationId 'lat.alexevs.qminer'; minSdk 26; targetSdk 34; versionCode 9; versionName '2.4.7'
+    applicationId 'lat.alexevs.qminer'; minSdk 26; targetSdk 34; versionCode 10; versionName '2.5.0'
     ndk { abiFilters 'arm64-v8a' }
     externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static'; cppFlags '-O2' } }
   }
   externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt' } }
+  // Assinatura release: android/keystore.properties (fora do git) com storeFile, storePassword, keyAlias, keyPassword. Sem o arquivo, o release sai sem assinar.
+  def ksFile = rootProject.file('keystore.properties')
+  signingConfigs {
+    release {
+      if (ksFile.exists()) {
+        def ks = new Properties(); ks.load(new FileInputStream(ksFile))
+        storeFile file(ks['storeFile']); storePassword ks['storePassword']; keyAlias ks['keyAlias']; keyPassword ks['keyPassword']
+        enableV1Signing true; enableV2Signing true; enableV3Signing true
+      }
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled false
+      debuggable false
+      if (ksFile.exists()) signingConfig signingConfigs.release
+    }
+  }
+  packaging { jniLibs { useLegacyPackaging = true } }   // libcpuminer.so precisa ser extraída para poder ser executada (motor MinotaurX)
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

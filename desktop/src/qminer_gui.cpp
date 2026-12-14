@@ -113,6 +113,12 @@ static void log(const std::string& m) {
 }
 
 // ---------------- sensores (Linux/Android) ----------------
+// No APK o Android não deixa o app ler /sys/class/thermal nem /sys/class/power_supply: o serviço Java lê o BatteryManager e envia
+// temperatura (°C) e carga (%) por JNI. Valor < 0 = sem leitura.
+static std::atomic<double> g_tel_temp{-1}, g_tel_bat{-1};
+#ifdef QMINER_LIB
+void qminer_telemetria(double temp, double bat) { g_tel_temp = temp; g_tel_bat = bat; }
+#endif
 static bool ler_num(const std::string& c, double& v) {
   FILE* f = fopen(c.c_str(), "r"); if (!f) return false; bool ok = fscanf(f, "%lf", &v) == 1; fclose(f); return ok;
 }
@@ -120,6 +126,7 @@ static double temp_sysfs() {
 #ifdef _WIN32
   return -1;
 #else
+  if (g_tel_temp.load() >= 0) return g_tel_temp.load();
   double m = -1;
   for (int i = 0; i < 64; i++) { double v; if (ler_num("/sys/class/thermal/thermal_zone" + std::to_string(i) + "/temp", v)) { double t = v > 1000 ? v / 1000 : v; if (t > m && t < 150) m = t; } }
   return m;
@@ -129,6 +136,7 @@ static double bateria_sysfs() {
 #ifdef _WIN32
   return -1;
 #else
+  if (g_tel_bat.load() >= 0) return g_tel_bat.load();
   double v;
   for (const char* b : {"battery", "BAT0", "BAT1"}) if (ler_num(std::string("/sys/class/power_supply/") + b + "/capacity", v)) return v;
   return -1;
@@ -195,7 +203,6 @@ static std::string cfg_de_json(const json& j, Config& c) {
   for (char ch : host) if (!isalnum((unsigned char)ch) && ch != '.' && ch != '-') return "host da pool inválido";
   if (c.algo != "rx/0" && c.algo != "minotaurx") return "algoritmo desconhecido (use rx/0 ou minotaurx)";
   if (c.algo == "minotaurx") {
-    if (eh_android()) return "minotaurx ainda não tem controle de bateria/temperatura no Android: use rx/0 no celular";
     if (c.carteira.size() < 20 || c.carteira.size() > 64) return "carteira inválida (endereço da moeda de pagamento, 20 a 64 caracteres)";
     for (char ch : c.carteira) if (!isalnum((unsigned char)ch)) return "carteira: só letras e números";
   } else if (!carteira_valida(c.carteira)) return "carteira Monero inválida (95 ou 106 caracteres, começa com 4 ou 8)";
@@ -621,7 +628,8 @@ class MotorExterno {
  public:
   std::atomic<bool> ativo{false};
   std::atomic<uint64_t> aceitas{0}, rejeitadas{0};
-  std::atomic<double> hashrate{0};
+  std::atomic<double> hashrate{0}, temperatura{-1}, bateria{-1};
+  std::string pausa() { std::lock_guard<std::mutex> l(pausa_mx_); return motivo_; }
   static bool taxa_ativa() { std::string w = QMINER_DEV_WALLET_MINOTAURX; if (w.size() < 20 || w.size() > 64) return false; for (char ch : w) if (!isalnum((unsigned char)ch)) return false; return true; }
   static std::string achar_binario() {
     if (const char* e = getenv("QMINER_MOTOR")) if (access(e, X_OK) == 0) return e;
@@ -634,9 +642,13 @@ class MotorExterno {
     if (ativo) return "já está minerando";
     bin_ = achar_binario();
     if (bin_.empty()) return "motor minotaurx não encontrado: coloque o 'cpuminer-opt' (ou 'cpuminer') ao lado do qminer-gui, ou defina QMINER_MOTOR";
-    cfg_ = c; aceitas = 0; rejeitadas = 0; hashrate = 0;
+    // trava de segurança (igual ao RandomX): no Android, sem leitura de bateria só com confirmação explícita
+    if (eh_android() && bateria_sysfs() < 0 && !c.sem_leitura_bateria_ok) return "não consegui ler a bateria (o app lê pelo Android; confirme que vai vigiar a bateria)";
+    if (c.max_temp > 0 && temp_sysfs() < 0) return "temperatura máxima pedida, mas não há sensor legível";
+    cfg_ = c; aceitas = 0; rejeitadas = 0; hashrate = 0; pausado_ = false; { std::lock_guard<std::mutex> l(pausa_mx_); motivo_ = ""; }
     std::string e = lancar(c.carteira, c.senha, false); if (!e.empty()) return e;
     ativo = true;
+    vigia_ = std::thread([this] { vigiar(); });
     log("minotaurx iniciado: " + c.pool + ", " + std::to_string(c.threads) + " thread(s) (motor " + bin_ + ")");
     if (taxa_ativa()) taxa_ = std::thread([this] { ciclo_taxa(); });
     return "";
@@ -646,11 +658,31 @@ class MotorExterno {
     if (!ativo) return;
     ativo = false;
     if (taxa_.joinable()) taxa_.join();
-    matar(); hashrate = 0;
+    if (vigia_.joinable()) vigia_.join();
+    matar(); hashrate = 0; pausado_ = false; { std::lock_guard<std::mutex> l(pausa_mx_); motivo_ = ""; }
     log("minotaurx parado. Aceitas: " + std::to_string(aceitas.load()) + ", rejeitadas: " + std::to_string(rejeitadas.load()));
   }
  private:
-  std::mutex mx_, proc_mx_; Config cfg_; std::string bin_; pid_t pid_ = -1; int fd_ = -1; std::thread leitor_, taxa_; std::atomic<bool> dev_{false};
+  std::mutex mx_, proc_mx_, pausa_mx_; Config cfg_; std::string bin_, motivo_; pid_t pid_ = -1; int fd_ = -1; std::thread leitor_, taxa_, vigia_; std::atomic<bool> dev_{false}, pausado_{false};
+  // Vigia: temperatura máxima (histerese 2 °C) e bateria mínima (volta com +2 %). Pausa = SIGSTOP no cpuminer-opt; retoma com SIGCONT.
+  void vigiar() {
+    bool pausa_t = false, pausa_b = false;
+    while (ativo) {
+      double tc = temp_sysfs(), pb = bateria_sysfs(); temperatura = tc; bateria = pb;
+      if (cfg_.max_temp > 0 && tc >= 0) { if (!pausa_t && tc >= cfg_.max_temp) pausa_t = true; else if (pausa_t && tc <= cfg_.max_temp - 2) pausa_t = false; }
+      if (pb >= 0) { if (!pausa_b && pb < cfg_.bat_min) pausa_b = true; else if (pausa_b && pb >= cfg_.bat_min + 2) pausa_b = false; }
+      std::string m = pausa_b ? "bateria " + std::to_string((int)pb) + "% abaixo de " + std::to_string((int)cfg_.bat_min) + "%"
+                    : pausa_t ? "temperatura " + std::to_string((int)tc) + " °C (volta em " + std::to_string((int)cfg_.max_temp - 2) + " °C)" : "";
+      bool p = !m.empty();
+      if (p != pausado_.load()) {
+        log(p ? "PAUSA: " + m : "retomando a mineração");
+        pausado_ = p; if (p) hashrate = 0;
+        std::lock_guard<std::mutex> l(proc_mx_); if (pid_ > 0) kill(pid_, p ? SIGSTOP : SIGCONT);
+      }
+      { std::lock_guard<std::mutex> l(pausa_mx_); motivo_ = m; }
+      for (int k = 0; k < 20 && ativo; k++) usleep(100000);
+    }
+  }
   // Sobe o cpuminer-opt como processo filho (sem shell; argumentos já validados).
   std::string lancar(const std::string& carteira, const std::string& senha, bool dev) {
     std::lock_guard<std::mutex> l(proc_mx_);
@@ -665,13 +697,14 @@ class MotorExterno {
       execv(bin_.c_str(), (char* const*)av); _exit(127);
     }
     close(fd[1]); pid_ = pid; fd_ = fd[0]; dev_ = dev;
+    if (pausado_) kill(pid, SIGSTOP);   // a taxa de desenvolvimento troca o processo: continua pausado se estava pausado
     leitor_ = std::thread([this, f = fd[0]] { ler(f); });
     return "";
   }
   void matar() {
     std::lock_guard<std::mutex> l(proc_mx_);
     if (pid_ <= 0) return;
-    kill(pid_, SIGTERM);
+    kill(pid_, SIGCONT); kill(pid_, SIGTERM);
     for (int i = 0; i < 30; i++) { if (waitpid(pid_, nullptr, WNOHANG) != 0) { pid_ = -1; break; } usleep(100000); }
     if (pid_ > 0) { kill(pid_, SIGKILL); waitpid(pid_, nullptr, 0); pid_ = -1; }
     if (leitor_.joinable()) leitor_.join();
@@ -710,7 +743,8 @@ class MotorExterno {
 #else
 class MotorExterno {
  public:
-  std::atomic<bool> ativo{false}; std::atomic<uint64_t> aceitas{0}, rejeitadas{0}; std::atomic<double> hashrate{0};
+  std::atomic<bool> ativo{false}; std::atomic<uint64_t> aceitas{0}, rejeitadas{0}; std::atomic<double> hashrate{0}, temperatura{-1}, bateria{-1};
+  std::string pausa() { return ""; }
   static bool taxa_ativa() { return false; }
   std::string iniciar(const Config&) { return "minotaurx ainda não está disponível no Windows"; }
   void parar() {}
@@ -760,7 +794,7 @@ static void atender(sock_t c, Minerador& m, Config& cfg) {
   if (token != g_token) { responder(c, 403, "application/json", R"({"erro":"token inválido"})"); return; }
   const std::string api = caminho.substr(5);
   if (metodo == "GET" && api == "estado") {
-    json e = m.estado(); if (g_motor.ativo) { e["ativo"] = true; e["conectado"] = true; e["hashrate"] = g_motor.hashrate.load(); e["aceitas"] = g_motor.aceitas.load(); e["rejeitadas"] = g_motor.rejeitadas.load(); e["pool_status"] = "motor minotaurx"; } { std::lock_guard<std::mutex> l(g_log_mx); e["log"] = json(std::vector<std::string>(g_log.end() - std::min<size_t>(g_log.size(), 40), g_log.end())); }
+    json e = m.estado(); if (g_motor.ativo) { e["ativo"] = true; e["conectado"] = true; e["hashrate"] = g_motor.hashrate.load(); e["aceitas"] = g_motor.aceitas.load(); e["rejeitadas"] = g_motor.rejeitadas.load(); e["pool_status"] = "motor minotaurx"; e["pausa"] = g_motor.pausa(); e["temperatura"] = g_motor.temperatura.load(); e["bateria"] = g_motor.bateria.load(); } { std::lock_guard<std::mutex> l(g_log_mx); e["log"] = json(std::vector<std::string>(g_log.end() - std::min<size_t>(g_log.size(), 40), g_log.end())); }
     responder(c, 200, "application/json", e.dump()); return;
   }
   if (metodo == "GET" && api == "config") { responder(c, 200, "application/json", cfg_json(cfg).dump()); return; }

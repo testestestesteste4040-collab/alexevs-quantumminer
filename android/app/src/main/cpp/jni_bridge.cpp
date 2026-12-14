@@ -69,6 +69,7 @@ static void instalar_crash(const char* home) {
   for (int sg : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT}) sigaction(sg, &sa, &g_antigo[sg]);
 }
 int qminer_gui_main(int argc, char** argv);
+void qminer_telemetria(double temp, double bat);
 void qminer_gui_sair();
 static std::thread* g_th = nullptr;
 extern "C" JNIEXPORT void JNICALL Java_lat_alexevs_qminer_Native_iniciar(JNIEnv* env, jclass, jstring home) {
@@ -87,3 +88,4 @@ extern "C" JNIEXPORT void JNICALL Java_lat_alexevs_qminer_Native_iniciar(JNIEnv*
 extern "C" JNIEXPORT void JNICALL Java_lat_alexevs_qminer_Native_parar(JNIEnv*, jclass) {
   if (!g_th) return; qminer_gui_sair(); g_th->join(); delete g_th; g_th = nullptr;
 }
+extern "C" JNIEXPORT void JNICALL Java_lat_alexevs_qminer_Native_telemetria(JNIEnv*, jclass, jdouble temp, jdouble bat) { qminer_telemetria(temp, bat); }
