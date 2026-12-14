@@ -207,10 +207,20 @@ static std::string cfg_de_json(const json& j, Config& c) {
   return "";
 }
 
+// Flags base do RandomX. No Android o JIT fica DESLIGADO por padrão: em alguns aparelhos (ex.: Motorola, Android 15) o app não pode
+// executar a memória gerada pelo JIT e o processo cai com SIGSEGV (SEGV_ACCERR). Para ligar o JIT: criar o arquivo "jit" na pasta HOME.
+static randomx_flags flags_base() {
+  randomx_flags f = (randomx_flags)(randomx_get_flags() & ~RANDOMX_FLAG_V2);
+#ifndef _WIN32
+  if (eh_android()) { const char* h = getenv("HOME"); std::string a = std::string(h ? h : ".") + "/jit"; if (access(a.c_str(), F_OK) != 0) f = (randomx_flags)(f & ~RANDOMX_FLAG_JIT); }
+#endif
+  return f;
+}
+
 // ---------------- autoteste (vetor oficial RandomX v1) ----------------
 static bool autoteste(std::string& detalhe) {
   const char* esperado = "639183aae1bf4c9a35884cb46b09cad9175f04efd7684e7262a0ac1c2f0b4e3f";
-  randomx_flags f = (randomx_flags)(randomx_get_flags() & ~RANDOMX_FLAG_V2);
+  randomx_flags f = flags_base();
   randomx_cache* c = randomx_alloc_cache(f);
   if (!c) { f = (randomx_flags)(f & ~RANDOMX_FLAG_JIT); c = randomx_alloc_cache(f); }
   if (!c) { detalhe = "não alocou o cache"; return false; }
@@ -315,7 +325,7 @@ class Minerador {
     std::unique_lock<std::shared_mutex> lc(cache_mx_);
     trocando_ = false;
     if (!cache_) {
-      flags_ = (randomx_flags)((randomx_get_flags() | RANDOMX_FLAG_LARGE_PAGES) & ~RANDOMX_FLAG_V2);  // Monero = RandomX v1
+      flags_ = (randomx_flags)(flags_base() | RANDOMX_FLAG_LARGE_PAGES);  // Monero = RandomX v1
       cache_ = randomx_alloc_cache(flags_);
       if (!cache_) { flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_LARGE_PAGES); cache_ = randomx_alloc_cache(flags_); }
       if (!cache_) { flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_JIT); cache_ = randomx_alloc_cache(flags_); }

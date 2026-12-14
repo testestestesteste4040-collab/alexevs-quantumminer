@@ -10,6 +10,9 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <ucontext.h>
+#include <string.h>
+#include <stdio.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
 
@@ -26,7 +29,23 @@ static _Unwind_Reason_Code bt_cb(struct _Unwind_Context* c, void* a) {
   if (write(b->fd, buf, n) < 0) {}
   return ++b->n > 45 ? _URC_END_OF_STACK : _URC_NO_REASON;
 }
-static void ao_crash(int sig, siginfo_t* si, void*) {
+static void anota(int fd, const char* rot, uintptr_t a) {
+  Dl_info i; char b[400]; int n;
+  if (dladdr((void*)a, &i) && i.dli_fname) n = snprintf(b, sizeof b, "%s %p %s+0x%lx (%s)\n", rot, (void*)a, i.dli_fname, (unsigned long)(a - (uintptr_t)i.dli_fbase), i.dli_sname ? i.dli_sname : "?");
+  else n = snprintf(b, sizeof b, "%s %p (sem biblioteca)\n", rot, (void*)a);
+  if (write(fd, b, n) < 0) {}
+}
+static char g_maps[262144];
+static void mapa_de(int fd, uintptr_t alvo) {   // linha de /proc/self/maps que contém o endereço (permissões da região)
+  int m = open("/proc/self/maps", O_RDONLY); if (m < 0) return;
+  ssize_t n = 0, t; while ((t = read(m, g_maps + n, sizeof g_maps - 1 - n)) > 0) n += t; close(m); g_maps[n > 0 ? n : 0] = 0;
+  for (char* l = g_maps; l && *l;) {
+    char* fim = strchr(l, '\n'); if (fim) *fim = 0;
+    unsigned long a = 0, z = 0; if (sscanf(l, "%lx-%lx", &a, &z) == 2 && alvo >= a && alvo < z) { char b[400]; int k = snprintf(b, sizeof b, "REGIAO %s\n", l); if (write(fd, b, k) < 0) {} }
+    l = fim ? fim + 1 : nullptr;
+  }
+}
+static void ao_crash(int sig, siginfo_t* si, void* uc) {
   if (!g_dentro) {
     g_dentro = 1;
     int fd = open(g_crash_path, O_WRONLY | O_CREAT | O_APPEND, 0600);
@@ -34,6 +53,10 @@ static void ao_crash(int sig, siginfo_t* si, void*) {
       char nome[32] = {0}; prctl(PR_GET_NAME, nome); char h[320];
       int n = snprintf(h, sizeof h, "SINAL %d codigo %d endereco %p thread '%s' tid %ld\n", sig, si->si_code, si->si_addr, nome, (long)syscall(SYS_gettid));
       if (write(fd, h, n) < 0) {}
+      ucontext_t* u = (ucontext_t*)uc;
+      anota(fd, "PC", (uintptr_t)u->uc_mcontext.pc); anota(fd, "LR", (uintptr_t)u->uc_mcontext.regs[30]);
+      { char b[120]; int k = snprintf(b, sizeof b, "SP %p\n", (void*)u->uc_mcontext.sp); if (write(fd, b, k) < 0) {} }
+      mapa_de(fd, (uintptr_t)si->si_addr); mapa_de(fd, (uintptr_t)u->uc_mcontext.pc);
       BT b{fd, 0}; _Unwind_Backtrace(bt_cb, &b); close(fd);
     }
   }
