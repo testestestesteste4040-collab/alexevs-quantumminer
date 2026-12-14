@@ -121,11 +121,10 @@ public class MainActivity extends Activity {
         int rz = e.getReason(); if (rz == ApplicationExitInfo.REASON_USER_REQUESTED || rz == ApplicationExitInfo.REASON_EXIT_SELF && e.getStatus() == 0) continue;
         r.append("Processo morto: ").append(nomeMotivo(rz)).append(" · status ").append(e.getStatus()).append(" · rss ").append(e.getRss() / 1024).append(" MB\n");
         if (e.getDescription() != null) r.append("  ").append(e.getDescription()).append('\n');
-        try (java.io.InputStream in = e.getTraceInputStream()) {   // tombstone dos crashes nativos: extrai o texto legível (sinal, função)
-          if (in != null) { byte[] b = new byte[24000]; int n = in.read(b); StringBuilder sb = new StringBuilder(); StringBuilder run = new StringBuilder();
-            for (int k = 0; k < n; k++) { char ch = (char) (b[k] & 0xff); if (ch >= 32 && ch < 127) run.append(ch); else { if (run.length() >= 8) sb.append(run).append('\n'); run.setLength(0); } }
-            StringBuilder f = new StringBuilder(); for (String ln : sb.toString().split("\n")) if (ln.contains("alexevs") || ln.contains("qminer") || ln.contains("randomx") || ln.contains("SEGV") || ln.contains("abort") || ln.contains("fault")) f.append(ln).append('\n'); r.append(f.length() > 1200 ? f.substring(0, 1200) : f.toString()); }
-        } catch (Throwable t) { }
+        try (java.io.InputStream in = e.getTraceInputStream()) {   // tombstone dos crashes nativos
+          if (in != null) { java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0 && bo.size() < 600000) bo.write(buf, 0, n);
+            r.append(Tomb.relatorio(bo.toByteArray())); }
+        } catch (Throwable t) { r.append("(sem tombstone: ").append(t).append(")\n"); }
       }
       if (marcarVisto) sp.edit().putLong("visto", maior).apply();
     } catch (Throwable t) { r.append("(sem histórico: ").append(t).append(")\n"); }
@@ -141,8 +140,11 @@ public class MainActivity extends Activity {
   }
   private void mostrarFechamentoAnterior() {
     String d = fechamentoAnterior(true); if (d.isEmpty()) return;
-    TextView t = new TextView(this); t.setTextIsSelectable(true); t.setTextSize(12); t.setPadding(40, 24, 40, 0); t.setText(d);
-    new AlertDialog.Builder(this).setTitle("O app foi fechado antes. Motivo:").setView(t).setPositiveButton("OK", null).show();
+    final String completo = d;
+    TextView t = new TextView(this); t.setTextIsSelectable(true); t.setTextSize(11); t.setTypeface(android.graphics.Typeface.MONOSPACE); t.setPadding(40, 24, 40, 0); t.setText(d);
+    android.widget.ScrollView sv = new android.widget.ScrollView(this); sv.addView(t);
+    new AlertDialog.Builder(this).setTitle("O app foi fechado antes. Motivo:").setView(sv).setPositiveButton("OK", null)
+      .setNeutralButton("Copiar tudo", (x, w) -> { getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("qminer", completo)); Toast.makeText(this, "Copiado. Cole no chat.", Toast.LENGTH_LONG).show(); }).show();
   }
   private void mostrarErro() {
     TextView t = new TextView(this); t.setTextIsSelectable(true); t.setTextSize(14); t.setPadding(32, 48, 32, 32);
