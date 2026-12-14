@@ -10,6 +10,7 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <ucontext.h>
 #include <string.h>
 #include <stdio.h>
@@ -77,7 +78,8 @@ extern "C" JNIEXPORT void JNICALL Java_lat_alexevs_qminer_Native_iniciar(JNIEnv*
   instalar_crash(h);
   std::string log = std::string(h) + "/qminer.log";
   env->ReleaseStringUTFChars(home, h);
-  freopen(log.c_str(), "w", stderr);
+  { struct stat st; if (stat(log.c_str(), &st) == 0 && st.st_size > 200000) unlink(log.c_str()); }
+  freopen(log.c_str(), "a", stderr); fprintf(stderr, "--- motor iniciado (pid %d) ---\n", (int)getpid()); fflush(stderr);
   g_th = new std::thread([] { static char a0[] = "qminer-gui", a1[] = "--no-browser", a2[] = "--port", a3[] = "8088"; char* av[] = {a0, a1, a2, a3, nullptr}; try { int rc = qminer_gui_main(4, av); __android_log_print(ANDROID_LOG_INFO, "qminer", "qminer_gui_main terminou rc=%d", rc); fprintf(stderr, "motor terminou rc=%d\n", rc); fflush(stderr); }
     catch (const std::exception& e) { __android_log_print(ANDROID_LOG_ERROR, "qminer", "excecao: %s", e.what()); fprintf(stderr, "excecao: %s\n", e.what()); fflush(stderr); }
     catch (...) { fprintf(stderr, "excecao desconhecida\n"); fflush(stderr); } });

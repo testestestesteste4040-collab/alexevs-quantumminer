@@ -106,6 +106,9 @@ static void log(const std::string& m) {
   std::lock_guard<std::mutex> l(g_log_mx);
   std::string linha = agora_txt() + "  " + m;
   printf("%s\n", linha.c_str()); fflush(stdout);
+#ifdef QMINER_LIB
+  fprintf(stderr, "%s\n", linha.c_str()); fflush(stderr);   // APK: stderr vai para files/qminer.log (mostra o último passo antes de um crash)
+#endif
   g_log.push_back(linha); if (g_log.size() > 200) g_log.pop_front();
 }
 
@@ -212,7 +215,12 @@ static std::string cfg_de_json(const json& j, Config& c) {
 static randomx_flags flags_base() {
   randomx_flags f = (randomx_flags)(randomx_get_flags() & ~RANDOMX_FLAG_V2);
 #ifndef _WIN32
-  if (eh_android()) { const char* h = getenv("HOME"); std::string a = std::string(h ? h : ".") + "/jit"; if (access(a.c_str(), F_OK) != 0) f = (randomx_flags)(f & ~RANDOMX_FLAG_JIT); }
+  if (eh_android()) {   // modo conservador: sem JIT, sem AES por hardware, sem páginas grandes. Cada um liga com um arquivo vazio na pasta HOME ("jit", "aes").
+    const char* h = getenv("HOME"); std::string base = std::string(h ? h : ".");
+    if (access((base + "/jit").c_str(), F_OK) != 0) f = (randomx_flags)(f & ~RANDOMX_FLAG_JIT);
+    if (access((base + "/aes").c_str(), F_OK) != 0) f = (randomx_flags)(f & ~RANDOMX_FLAG_HARD_AES);
+    f = (randomx_flags)(f & ~RANDOMX_FLAG_LARGE_PAGES);
+  }
 #endif
   return f;
 }
@@ -325,7 +333,7 @@ class Minerador {
     std::unique_lock<std::shared_mutex> lc(cache_mx_);
     trocando_ = false;
     if (!cache_) {
-      flags_ = (randomx_flags)(flags_base() | RANDOMX_FLAG_LARGE_PAGES);  // Monero = RandomX v1
+      flags_ = flags_base(); if (!eh_android()) flags_ = (randomx_flags)(flags_ | RANDOMX_FLAG_LARGE_PAGES);  // Monero = RandomX v1
       cache_ = randomx_alloc_cache(flags_);
       if (!cache_) { flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_LARGE_PAGES); cache_ = randomx_alloc_cache(flags_); }
       if (!cache_) { flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_JIT); cache_ = randomx_alloc_cache(flags_); }
@@ -334,7 +342,7 @@ class Minerador {
     }
     randomx_init_cache(cache_, seed.data(), seed.size());
     seed_atual_ = seed; epoca_++;
-    log(std::string("RandomX pronto (JIT ") + ((flags_ & RANDOMX_FLAG_JIT) ? "sim" : "não") + ", páginas grandes " + (paginas_grandes_ ? "sim" : "não") + ")");
+    log(std::string("RandomX pronto (JIT ") + ((flags_ & RANDOMX_FLAG_JIT) ? "sim" : "não") + ", AES hardware " + ((flags_ & RANDOMX_FLAG_HARD_AES) ? "sim" : "não") + ", páginas grandes " + (paginas_grandes_ ? "sim" : "não") + ")");
     return true;
   }
 
@@ -355,6 +363,7 @@ class Minerador {
           vm = randomx_create_vm(fv, cache_, nullptr);
           if (!vm && (fv & RANDOMX_FLAG_LARGE_PAGES)) vm = randomx_create_vm((randomx_flags)(fv & ~RANDOMX_FLAG_LARGE_PAGES), cache_, nullptr);
           if (!vm) { log("ERRO: thread " + std::to_string(idx) + " não criou a VM"); return; }
+          log("thread " + std::to_string(idx) + ": VM criada, vai calcular o primeiro hash");
         } else randomx_vm_set_cache(vm, cache_);
         minha_epoca = epoca_;
       }
@@ -365,7 +374,7 @@ class Minerador {
       if (j.blob.size() < 43) { lc.unlock(); std::this_thread::sleep_for(std::chrono::milliseconds(100)); continue; }
       memcpy(j.blob.data() + 39, &nonce, 4);  // nonce little-endian (CPU LE)
       randomx_calculate_hash(vm, j.blob.data(), j.blob.size(), h);
-      hashes++;
+      if (hashes++ == 0) log("primeiro hash calculado");
       uint64_t v; memcpy(&v, h + 24, 8);
       if (v < j.alvo) enviar_share(j.job_id, nonce, h);
       nonce += cfg_.threads;

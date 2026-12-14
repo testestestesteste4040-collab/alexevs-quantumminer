@@ -112,8 +112,10 @@ public class MainActivity extends Activity {
       if (c.exists()) { String t = new String(java.nio.file.Files.readAllBytes(c.toPath())); r.append("Crash Java:\n").append(t.length() > 1200 ? t.substring(0, 1200) : t).append('\n'); if (marcarVisto) c.delete(); }
     } catch (Throwable t) { }
     try { java.io.File c = new java.io.File(getFilesDir(), "crash-nativo.txt");
-      if (c.exists()) { String t = new String(java.nio.file.Files.readAllBytes(c.toPath())); r.append("Pilha do crash nativo:\n").append(t.length() > 3000 ? t.substring(0, 3000) : t).append('\n'); if (marcarVisto) c.delete(); }
+      if (c.exists()) { String t = new String(java.nio.file.Files.readAllBytes(c.toPath())); r.append("Pilha do crash nativo (fim do arquivo):\n").append(t.length() > 3500 ? t.substring(t.length() - 3500) : t).append('\n'); if (marcarVisto) c.delete(); }
     } catch (Throwable t) { }
+    String lg = MinerService.lerLog(getFilesDir().getAbsolutePath());
+    if (!lg.isEmpty()) r.append("Fim do log do motor (último passo antes do crash):\n").append(lg.length() > 1200 ? lg.substring(lg.length() - 1200) : lg).append('\n');
     if (Build.VERSION.SDK_INT >= 30) try {
       SharedPreferences sp = getSharedPreferences("diag", MODE_PRIVATE); long visto = sp.getLong("visto", 0), maior = visto;
       for (ApplicationExitInfo e : getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 6)) {
