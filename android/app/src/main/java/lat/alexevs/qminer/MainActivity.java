@@ -111,6 +111,9 @@ public class MainActivity extends Activity {
     try { java.io.File c = new java.io.File(getFilesDir(), "crash.txt");
       if (c.exists()) { String t = new String(java.nio.file.Files.readAllBytes(c.toPath())); r.append("Crash Java:\n").append(t.length() > 1200 ? t.substring(0, 1200) : t).append('\n'); if (marcarVisto) c.delete(); }
     } catch (Throwable t) { }
+    try { java.io.File c = new java.io.File(getFilesDir(), "crash-nativo.txt");
+      if (c.exists()) { String t = new String(java.nio.file.Files.readAllBytes(c.toPath())); r.append("Pilha do crash nativo:\n").append(t.length() > 3000 ? t.substring(0, 3000) : t).append('\n'); if (marcarVisto) c.delete(); }
+    } catch (Throwable t) { }
     if (Build.VERSION.SDK_INT >= 30) try {
       SharedPreferences sp = getSharedPreferences("diag", MODE_PRIVATE); long visto = sp.getLong("visto", 0), maior = visto;
       for (ApplicationExitInfo e : getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 6)) {
@@ -121,7 +124,7 @@ public class MainActivity extends Activity {
         try (java.io.InputStream in = e.getTraceInputStream()) {   // tombstone dos crashes nativos: extrai o texto legível (sinal, função)
           if (in != null) { byte[] b = new byte[24000]; int n = in.read(b); StringBuilder sb = new StringBuilder(); StringBuilder run = new StringBuilder();
             for (int k = 0; k < n; k++) { char ch = (char) (b[k] & 0xff); if (ch >= 32 && ch < 127) run.append(ch); else { if (run.length() >= 8) sb.append(run).append('\n'); run.setLength(0); } }
-            String t = sb.toString(); r.append(t.length() > 900 ? t.substring(0, 900) : t); }
+            StringBuilder f = new StringBuilder(); for (String ln : sb.toString().split("\n")) if (ln.contains("alexevs") || ln.contains("qminer") || ln.contains("randomx") || ln.contains("SEGV") || ln.contains("abort") || ln.contains("fault")) f.append(ln).append('\n'); r.append(f.length() > 1200 ? f.substring(0, 1200) : f.toString()); }
         } catch (Throwable t) { }
       }
       if (marcarVisto) sp.edit().putLong("visto", maior).apply();
