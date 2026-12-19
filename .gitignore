@@ -11,3 +11,4 @@ dist*/
 android/local.properties
 android/.gradle/
 android/local.properties
+keystore.properties
