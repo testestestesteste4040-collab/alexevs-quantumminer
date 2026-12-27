@@ -3,8 +3,8 @@
 > Estado: medições de 27/12/2026 no Moto G54 (Termux). Documento de pesquisa,
 > no espírito do `OTIMIZACAO-COM-PROVA.md`: entra só o que foi medido, com o
 > método descrito para poder repetir. **Ainda não é um minerador**: não há
-> Stratum/pool no power2b, e ainda falta comparar com o cpuminer-opt no mesmo
-> aparelho antes de afirmar qualquer superioridade.
+> Stratum/pool no power2b. A comparação com o cpuminer-opt no mesmo aparelho
+> foi executada em 2026-12-27 (seção 10): superioridade afirmada no Moto G54.
 
 ## 1. Algoritmo e parâmetros
 
@@ -292,3 +292,93 @@ offline, o script para com explicação), mesmas 6 threads nos
 mesmos núcleos (máscara de afinidade `0xCF`), ordem ABBA, pausa de
 120 s entre cada teste, sustentado de 600 s de cada um, log com
 timestamp e resumo média/min/max/mediana e % de diferença.
+
+## 10. Comparação direta com cpuminer-opt e 6 vs 7 threads (2026-12-27, 13:24–14:39)
+
+Rodada `rerun-faltantes` executada no Moto G54 em 2026-12-27,
+13:24–14:39 (-03), com pausa de 120 s entre cada teste. Justiça da
+comparação: mesmo aparelho e ambiente, 6 threads nos mesmos núcleos
+(cpu6, cpu7, cpu0, cpu1, cpu2, cpu3), flags equivalentes
+(`-O3 -march=armv8.2-a+fp16+dotprod+crypto`) nos dois builds, feitos
+no próprio aparelho. Nosso lado: power2b-miner v5 com
+`--preset motog54`. Concorrente: cpuminer-opt oficial
+(JayDDee/cpuminer-opt, commit
+`b34565bfaca5da9ed894a326e3ba0dfe459550a4`), rodado offline com
+`--algo power2b --benchmark -t 6 --cpu-affinity 0xCF` (sem pool).
+
+### 10.1 Nosso power2b vs cpuminer-opt
+
+Curtos de 20 s, 3 rodadas em ordem alternada:
+
+| | Rodada 1 | Rodada 2 | Rodada 3 | Média | Mediana |
+|---|---:|---:|---:|---:|---:|
+| **power2b-miner v5 (`--preset motog54`)** | 176,11 | 226,39 | 189,27 | **197,26** | 189,27 |
+| cpuminer-opt (oficial) | 82,87 | 146,24 | 133,75 | 120,95 | 133,75 |
+
+Diferença nos curtos: **+63,1% de média** para o nosso.
+
+Sustentado de 600 s de cada um:
+
+| | Sustentado 600 s (H/s) |
+|---|---:|
+| **power2b-miner v5** | **228,94** |
+| cpuminer-opt | 169,76 |
+
+Diferença no sustentado: **+34,9%** para o nosso.
+
+**Veredito: superioridade sobre o cpuminer-opt no Moto G54
+afirmada**, com a evidência combinada de curtos alternados e
+sustentado de 600 s, no mesmo aparelho, ambiente, núcleos e flags
+equivalentes. Ressalva de ambiente: os absolutos desta rodada
+ficaram abaixo dos da rodada final da madrugada (297,92 H/s
+sustentados, seção 9) e a variância entre testes foi alta —
+ambiente térmico da tarde. O que vale para o veredito é a
+comparação relativa dentro da mesma rodada, não o absoluto.
+
+### 10.2 Confirmação 6 vs 7 threads (fused)
+
+Curtos de 30 s, 3 rodadas em ordem alternada, `--impl auto --fused`
+(6 threads: cpu6, cpu7, cpu0–cpu3; 7 threads: idem + cpu4):
+
+| Configuração | Média (H/s) | Mediana (H/s) |
+|---|---:|---:|
+| 6 threads | 207,56 | 209,68 |
+| 7 threads | 205,42 | 211,39 |
+
+Diferença nos curtos: −1,0% para 7 threads — empate/ruído.
+
+Sustentado de 600 s de cada configuração:
+
+| Configuração | Sustentado 600 s (H/s) |
+|---|---:|
+| 6 threads | 198,20 |
+| **7 threads** | **219,83** |
+
+Diferença no sustentado: **+10,9% para 7 threads**, mesmo ela tendo
+rodado depois (aparelho mais quente).
+
+**Veredito: o critério pré-definido — vencer nos curtos E no
+sustentado — não foi cumprido**, então o preset `motog54` segue com
+**6 threads** por ora. As 7 threads seguem como **candidato forte**
+(também venceram a varredura de threads da fase 3). Desempate
+sugerido para uma próxima janela fria: sustentado em ordem
+invertida (7 threads antes de 6).
+
+### 10.3 Correções de build do cpuminer-opt no Termux
+
+Para compilar o cpuminer-opt oficial no Termux do Moto G54 foi
+preciso, nesta ordem:
+
+- Instalar o pacote **`libjansson`** (não existe pacote `jansson`
+  no Termux; o nome errado derruba o `pkg install` inteiro).
+- Se um `./autogen.sh` anterior quebrou (ex.: sem `aclocal`) e
+  deixou um `configure` incompleto, regenerar com **`autoreconf -fi`**
+  no clone — isso recria os arquivos auxiliares (`compile`,
+  `missing`, `install-sh`, `config.guess`, `config.sub`).
+- Acrescentar às CFLAGS **`-std=gnu11
+  -Wno-error=implicit-function-declaration`**: o código usa
+  declarações implícitas de função (ex.: `register_*_algo` sem
+  protótipo em header) e o clang atual trata isso como erro.
+- Configurar com **`./configure --with-curl`**: sem essa flag o
+  configure não adiciona `-lcurl` e o link final falha com
+  símbolos `curl_*` indefinidos.
