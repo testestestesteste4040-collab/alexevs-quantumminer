@@ -59,6 +59,21 @@ ler "Nome do aparelho (RandomX) ou senha da pool (MinotaurX)" "$SENHA_PAD"; SENH
 [[ "$SENHA" =~ ^[A-Za-z0-9._:=,-]{1,64}$ ]] || falha "senha/nome: use letras, números e . _ - : = , (até 64)"
 TH_PAD=$(( NPROC > 1 ? NPROC / 2 : 1 )); [ $TERMUX = 1 ] && TH_PAD=1
 ler "Threads (1 a $NPROC)" "$TH_PAD"; TH="$R"; [[ "$TH" =~ ^[0-9]+$ ]] && [ "$TH" -ge 1 ] && [ "$TH" -le "$NPROC" ] || falha "threads deve estar entre 1 e $NPROC"
+# Pin de núcleos: se o kernel expõe cpu_capacity diferente entre núcleos (big.LITTLE), sugere a lista
+# dos maiores p/ os menores (ex.: Moto G54 -> 6,7,0,1,2,3). Sem heterogeneidade, padrão vazio (SO escolhe).
+PIN_PAD="$(python3 -I - <<'PYEOF' 2>/dev/null || true
+import glob,re
+caps=[]
+for f in glob.glob('/sys/devices/system/cpu/cpu[0-9]*/cpu_capacity'):
+    try: caps.append((int(open(f).read()), int(re.search(r'cpu(\d+)',f).group(1))))
+    except Exception: pass
+if caps and len({c for c,_ in caps})>1:
+    print(','.join(str(i) for _,i in sorted(caps,reverse=True)))
+PYEOF
+)"
+[ -n "$PIN_PAD" ] && echo "   núcleos heterogêneos detectados (big.LITTLE): pin sugerido $PIN_PAD"
+ler "Pin de núcleos (vazio = SO escolhe)" "$PIN_PAD"; PIN="$R"
+[[ -z "$PIN" || "$PIN" =~ ^[0-9]+(,[0-9]+)*$ ]] || falha "pin deve ser lista de núcleos, ex.: 6,7,0,1,2,3"
 MAXT=0; DIF=0; BAT=50; SEMBAT=false
 if [ $TERMUX = 1 ]; then MAXT=40; DIF=2000; echo "   Termux: temperatura máxima 40 °C e dificuldade fixa 2000 (padrões do projeto)."
   ler "Temperatura máxima °C (0 = sem limite)" "$MAXT"; MAXT="$R"; [[ "$MAXT" =~ ^[0-9]+$ ]] || falha "temperatura inválida"
@@ -66,10 +81,10 @@ if [ $TERMUX = 1 ]; then MAXT=40; DIF=2000; echo "   Termux: temperatura máxima
 fi
 
 # 5) grava a configuração (mesmo formato do GUI)
-python3 -I - "$CFG" "$ALGO" "$POOL" "$CART" "$SENHA" "$TH" "$MAXT" "$BAT" "$DIF" "$SEMBAT" <<'PY'
+python3 -I - "$CFG" "$ALGO" "$POOL" "$CART" "$SENHA" "$TH" "$MAXT" "$BAT" "$DIF" "$SEMBAT" "$PIN" <<'PY'
 import json,sys,os
-p,algo,pool,cart,senha,th,maxt,bat,dif,sem=sys.argv[1:]
-d=dict(algo=algo,pool=pool,carteira=cart,senha=senha,threads=int(th),duty=100,max_temp=float(maxt),bat_min=float(bat),dif_fixa=int(dif),sem_leitura_bateria_ok=(sem=="true"))
+p,algo,pool,cart,senha,th,maxt,bat,dif,sem,pin=sys.argv[1:]
+d=dict(algo=algo,pool=pool,carteira=cart,senha=senha,threads=int(th),duty=100,max_temp=float(maxt),bat_min=float(bat),dif_fixa=int(dif),sem_leitura_bateria_ok=(sem=="true"),pin=pin,modo="light")
 fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600); os.write(fd,json.dumps(d,indent=2).encode()); os.close(fd)
 PY
 echo; echo "Configuração gravada em $CFG (permissão 600)."
