@@ -18,7 +18,11 @@ printf '#include "algo-gate-api.h"\nbool register_m7m_algo( algo_gate_t *gate ) 
 sed -i 's/ -lgmp//' Makefile.am
 ./autogen.sh
 export CC="$TC/aarch64-linux-android26-clang" AR="$TC/llvm-ar" RANLIB="$TC/llvm-ranlib"
-CFLAGS="-O2 -march=armv8-a+crypto+sha2+aes -flax-vector-conversions -fPIE -w" LDFLAGS="-pie -L$W/prefix/lib" CPPFLAGS="-I$W/prefix/include" \
+# A/B de flags sem editar o script: QMINER_CPU_CFLAGS="-O3 -march=armv8.2-a+crypto -flax-vector-conversions -fPIE -w" bash android/build-cpuminer-android.sh
+# Padrao = o de sempre (-O2). So trocar o padrao depois de medir no aparelho (hashrate + temperatura).
+CPU_CFLAGS="${QMINER_CPU_CFLAGS:--O2 -march=armv8-a+crypto+sha2+aes -flax-vector-conversions -fPIE -w}"
+echo "cpuminer-opt CFLAGS: $CPU_CFLAGS"
+CFLAGS="$CPU_CFLAGS" LDFLAGS="-pie -L$W/prefix/lib" CPPFLAGS="-I$W/prefix/include" \
   ./configure --host=aarch64-linux-android --with-curl="$W/prefix"
 sed -i 's/ -lgmp//g' Makefile
 rm -f dummy.o cpuminer-dummy.o

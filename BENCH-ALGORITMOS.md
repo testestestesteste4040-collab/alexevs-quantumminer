@@ -14,3 +14,8 @@ Máquina: container cloud, Intel Xeon @ 2,30 GHz, 4 vCPU, 16 GB RAM. VM comparti
 - ZPool (13/12/2026), minotaurx: estimate_current 0,00012698 BTC/MH/dia, taxa 1%, 3.852 mineradores, 5 MH/s na pool.
   3.850 H/s = 0,00385 MH/s -> ~4,9e-7 BTC/dia (estimativa da pool, não pagamento real).
 - RandomX (XMR): faltam dificuldade da rede e preço; sem esses dados não há comparação em BTC.
+
+## power2b (Moto G54)
+
+Medições do yespower-b2b em ARM64 móvel (A/B alternado, térmica, fused por
+cluster): ver [docs/pesquisa-power2b-moto-g54.md](docs/pesquisa-power2b-moto-g54.md).

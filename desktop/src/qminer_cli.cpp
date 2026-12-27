@@ -9,6 +9,7 @@
 // e só se houver memória livre; Ctrl+C para na hora.
 
 #include "randomx.h"
+#include "qminer_affinity.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -124,7 +125,7 @@ static double temperatura_max() {
 }
 
 static int benchmark(uint64_t hashes, unsigned threads, unsigned segundos, bool fast, bool v2, bool sem_jit,
-                     bool huge, double max_temp, unsigned duty) {
+                     bool huge, double max_temp, unsigned duty, const std::vector<unsigned>& pin = {}) {
   randomx_flags f = randomx_get_flags();
   if (huge) f = (randomx_flags)(f | RANDOMX_FLAG_LARGE_PAGES);
   if (sem_jit) f = (randomx_flags)(f & ~RANDOMX_FLAG_JIT);
@@ -155,7 +156,7 @@ static int benchmark(uint64_t hashes, unsigned threads, unsigned segundos, bool 
     for (unsigned i = 0; i < threads; i++) {
       // divisão exata: cada thread pega [ini, fim) — sem sobreposição e sem itens perdidos
       unsigned long ini = (unsigned long)((uint64_t)total * i / threads), fim = (unsigned long)((uint64_t)total * (i + 1) / threads);
-      ts.emplace_back([&, ini, fim] { randomx_init_dataset(ds.d, c.c, ini, fim - ini); });
+      ts.emplace_back([&, ini, fim, i] { if (!pin.empty()) qminer::pin_atual(qminer::pin_cpu(pin, i)); randomx_init_dataset(ds.d, c.c, ini, fim - ini); });
     }
     for (auto& t : ts) t.join();
   }
@@ -174,6 +175,7 @@ static int benchmark(uint64_t hashes, unsigned threads, unsigned segundos, bool 
          (f & RANDOMX_FLAG_HARD_AES) ? "sim" : "não", (f & RANDOMX_FLAG_LARGE_PAGES) || cache_grande ? "sim" : "não", threads);
   if (huge) info("páginas grandes: cache %s | área de trabalho das threads %s\n", cache_grande ? "sim" : "não (sem páginas livres)", (f & RANDOMX_FLAG_LARGE_PAGES) ? "sim" : "não (sem páginas livres)");
   if (duty < 100) info("limite de energia: %u%% do tempo (ciclos de 100 ms)\n", duty);
+  if (!pin.empty()) { info("pinning: thread i no núcleo"); for (unsigned c : pin) info(" %u", c); info(" (cicla se faltar)\n"); }
   double t_ini = -1;
   if (max_temp > 0) {
     t_ini = temperatura_max();
@@ -193,10 +195,13 @@ static int benchmark(uint64_t hashes, unsigned threads, unsigned segundos, bool 
   std::vector<std::thread> ts;
   for (unsigned i = 0; i < threads; i++) {
     ts.emplace_back([&, i] {
+      if (!pin.empty() && !qminer::pin_atual(qminer::pin_cpu(pin, i)))
+        fprintf(stderr, "AVISO: thread %u não fixou no núcleo %u (segue sem pinning)\n", i, qminer::pin_cpu(pin, i));
       uint8_t in[76] = {0}, h[RANDOMX_HASH_SIZE];
       uint32_t nonce = i;
       auto janela = std::chrono::steady_clock::now();
-      while (!g_parar && std::chrono::steady_clock::now() < limite) {
+      unsigned desde_relogio = 0;
+      while (!g_parar && (++desde_relogio < 16 || (desde_relogio = 0, std::chrono::steady_clock::now() < limite))) {
         if (pausado) { std::this_thread::sleep_for(std::chrono::milliseconds(200)); janela = std::chrono::steady_clock::now(); continue; }
         if (duty < 100) {  // trabalha duty ms a cada 100 ms; descansa o resto
           auto agora = std::chrono::steady_clock::now();
@@ -268,7 +273,7 @@ struct Candidato { unsigned thr; bool huge; std::vector<double> hs, w; };
 static double media(const std::vector<double>& v) { double s = 0; for (double x : v) s += x; return v.empty() ? 0 : s / v.size(); }
 static double var(const std::vector<double>& v) { if (v.size() < 2) return 0; double m = media(v), s = 0; for (double x : v) s += (x - m) * (x - m); return s / (v.size() - 1); }
 
-static int autotune(unsigned max_thr, unsigned seg, unsigned rodadas, bool v2, double max_temp, unsigned duty) {
+static int autotune(unsigned max_thr, unsigned seg, unsigned rodadas, bool v2, double max_temp, unsigned duty, const std::vector<unsigned>& pin = {}) {
   std::vector<Candidato> cs;
   for (unsigned t = 1; t <= max_thr; t++) for (bool h : {false, true}) cs.push_back({t, h, {}, {}});
   printf("autotune: %zu candidatos x %u rodadas x %u s (ordem intercalada, para o ruído atingir todos igual)\n", cs.size(), rodadas, seg);
@@ -279,7 +284,7 @@ static int autotune(unsigned max_thr, unsigned seg, unsigned rodadas, bool v2, d
       std::atomic<bool> fim{false}; double soma_w = 0; int n_w = 0;
       std::thread medidor([&] { while (!fim) { double w = potencia_bateria(); if (w > 0) { soma_w += w; n_w++; } for (int i = 0; i < 10 && !fim; i++) std::this_thread::sleep_for(std::chrono::milliseconds(100)); } });
       g_hs = 0;
-      int rc = benchmark(10000000, c.thr, seg, false, v2, false, c.huge, max_temp, duty);
+      int rc = benchmark(10000000, c.thr, seg, false, v2, false, c.huge, max_temp, duty, pin);
       fim = true; medidor.join();
       if (rc != 0) { g_quieto = false; fprintf(stderr, "ERRO: o candidato %u thread(s) falhou (código %d)\n", c.thr, rc); return rc; }
       c.hs.push_back(g_hs); if (n_w) c.w.push_back(soma_w / n_w);
@@ -331,7 +336,9 @@ static void ajuda() {
          "  --max-temp C      pausa em C °C e volta em C-2 °C (30..95; Linux/Android)\n"
          "  --duty P          economia de energia: trabalha P%% do tempo (10..100, padrão 100)\n"
          "  --fast            modo fast (dataset ≈2,1 GiB) — exige também --allow-fast\n"
-         "  --allow-fast      confirma que este computador aguenta o modo fast\n\n"
+         "  --allow-fast      confirma que este computador aguenta o modo fast\n"
+         "  --pin LISTA       fixa a thread i no núcleo LISTA[i] (ex.: --pin 6,7,0,1,2,3 no Moto G54:\n"
+         "                    A78 primeiro, depois A55; sem --pin, o SO escolhe e migra as threads)\n\n"
          "Este programa não usa rede, não conecta em pool e não minera.\n", VERSAO, std::max(1u, std::thread::hardware_concurrency()));
 }
 
@@ -349,6 +356,7 @@ int main(int argc, char** argv) {
 
   uint64_t hashes = 200; unsigned threads = 1, segundos = 60; bool fast = false, allow = false, v2 = false, sem_jit = false, huge = false;
   double max_temp = 0; unsigned duty = 100; unsigned rodadas = 3, max_thr_tune = 0; bool seg_dado = false;
+  std::vector<unsigned> pin;
   const unsigned maxthr = std::max(1u, std::thread::hardware_concurrency());
   for (int i = 2; i < argc; i++) {
     std::string a = argv[i];
@@ -370,12 +378,13 @@ int main(int argc, char** argv) {
     else if (a == "--huge-pages") huge = true;
     else if (a == "--max-temp") max_temp = (double)num(30, 95);
     else if (a == "--duty") duty = (unsigned)num(10, 100);
+    else if (a == "--pin") { if (i + 1 >= argc || !qminer::parse_pin(argv[++i], pin) || pin.empty()) { fprintf(stderr, "ERRO: --pin espera lista de núcleos, ex.: --pin 6,7,0,1,2,3\n"); return 2; } }
     else { fprintf(stderr, "ERRO: opção desconhecida %s\n", a.c_str()); return 2; }
   }
   if (fast && !allow) { fprintf(stderr, "ERRO: --fast usa ≈2,1 GiB de RAM; confirme com --allow-fast.\n"); return 2; }
   if (tune) {
     if (fast) { fprintf(stderr, "ERRO: o autotune só usa o modo light (seguro para celular).\n"); return 2; }
-    return autotune(max_thr_tune ? max_thr_tune : maxthr, seg_dado ? segundos : 20, rodadas, v2, max_temp, duty);
+    return autotune(max_thr_tune ? max_thr_tune : maxthr, seg_dado ? segundos : 20, rodadas, v2, max_temp, duty, pin);
   }
-  return benchmark(hashes, threads, segundos, fast, v2, sem_jit, huge, max_temp, duty);
+  return benchmark(hashes, threads, segundos, fast, v2, sem_jit, huge, max_temp, duty, pin);
 }

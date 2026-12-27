@@ -6,6 +6,8 @@ Minerador RandomX (Monero) do ecossistema AlexeVS. Repositório privado.
 - `build-vps.sh`: script de build usado no VPS.
 - `HANDOFF-QUANTUMMINER.md`: estado do projeto e versão Android (o código Android 2.2.5 ainda está só no celular).
 - `OTIMIZACAO-COM-PROVA.md`: medições de desempenho.
+- `docs/pesquisa-power2b-moto-g54.md`: pesquisa power2b (yespower-b2b) no Moto G54 — A/B alternado, fused por cluster e plano da rodada final.
+- `docs/otimizacao-quantum-2026-12-27.md`: otimizações RX/0 e minotaurX com prova, toggles e próxima rodada de teste no Moto G54 (pausa de 120 s entre testes).
 
 Status: mineração em pool e lucro **não comprovados**. Sem binários neste repositório.
 

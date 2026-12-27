@@ -3,6 +3,7 @@
 // Taxa de desenvolvimento de 0,5% aberta e visível (ver QMINER_DEV_WALLET_*), sem início automático: só minera quando o usuário aperta "Iniciar".
 // Licença das dependências: RandomX (BSD-3), nlohmann/json (MIT).
 #include "randomx.h"
+#include "qminer_affinity.hpp"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -167,6 +168,8 @@ struct Config {
   std::string pool = "gulf.moneroocean.stream:10001", carteira, senha = "qminer";  // menor dificuldade (10000) e saque mínimo baixo: bom para celular
   std::string algo = "rx/0";  // "rx/0" (RandomX, motor próprio) ou "minotaurx" (motor externo cpuminer-opt, ex.: ZPool)
   unsigned threads = 1, duty = 100, dif_fixa = 0; double max_temp = 0, bat_min = 50; bool sem_leitura_bateria_ok = false;
+  std::string pin;               // "" = sem pinning; "6,7,0,1,2,3" = thread i no núcleo pin[i] (big.LITTLE: grandes primeiro)
+  std::string modo = "light";    // RandomX: "light" (cache 256 MiB, padrão) ou "fast" (dataset ≈2,1 GiB; ver preparar_cache)
 };
 static std::string arq_config() {
   const char* h = getenv("HOME");
@@ -177,7 +180,8 @@ static std::string arq_config() {
 }
 static json cfg_json(const Config& c) {
   return {{"algo", c.algo}, {"pool", c.pool}, {"carteira", c.carteira}, {"senha", c.senha}, {"threads", c.threads}, {"duty", c.duty},
-          {"max_temp", c.max_temp}, {"bat_min", c.bat_min}, {"dif_fixa", c.dif_fixa}, {"sem_leitura_bateria_ok", c.sem_leitura_bateria_ok}};
+          {"max_temp", c.max_temp}, {"bat_min", c.bat_min}, {"dif_fixa", c.dif_fixa}, {"sem_leitura_bateria_ok", c.sem_leitura_bateria_ok},
+          {"pin", c.pin}, {"modo", c.modo}};
 }
 static bool carteira_valida(const std::string& w) {
   static const std::string b58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -195,6 +199,7 @@ static std::string cfg_de_json(const json& j, Config& c) {
     c.max_temp = j.at("max_temp").get<double>(); c.bat_min = j.at("bat_min").get<double>();
     c.sem_leitura_bateria_ok = j.value("sem_leitura_bateria_ok", false);
     c.dif_fixa = j.value("dif_fixa", 0u);
+    c.pin = j.value("pin", std::string()); c.modo = j.value("modo", std::string("light"));
   } catch (...) { return "dados incompletos"; }
   auto p = c.pool.rfind(':');
   if (p == std::string::npos || p == 0) return "pool deve ser host:porta";
@@ -214,6 +219,8 @@ static std::string cfg_de_json(const json& j, Config& c) {
   if (c.max_temp != 0 && (c.max_temp < 30 || c.max_temp > 95)) return "temperatura máxima: 0 (desligado) ou 30 a 95 °C";
   if (c.dif_fixa != 0 && (c.dif_fixa < 1000 || c.dif_fixa > 10000000)) return "dificuldade fixa: 0 (automática) ou de 1000 a 10000000";
   if (c.bat_min < 50 || c.bat_min > 100) return "bateria mínima deve estar entre 50 e 100% (regra do projeto)";
+  { std::vector<unsigned> tmp; if (!qminer::parse_pin(c.pin, tmp)) return "pin inválido (lista de núcleos, ex.: 6,7,0,1,2,3)"; }
+  if (c.modo != "light" && c.modo != "fast") return "modo deve ser light ou fast";
   return "";
 }
 
@@ -230,6 +237,26 @@ static randomx_flags flags_base() {
   }
 #endif
   return f;
+}
+
+// Pin efetivo: QMINER_PIN (ambiente) vence a config — permite A/B sem editar o JSON. "" = sem pinning.
+static std::vector<unsigned> pin_efetivo(const Config& c) {
+  std::vector<unsigned> pin;
+  const char* e = getenv("QMINER_PIN");
+  if (!qminer::parse_pin(e ? e : c.pin, pin)) pin.clear();
+  return pin;
+}
+static uint64_t memoria_livre_gui() {
+#ifdef _WIN32
+  MEMORYSTATUSEX m; m.dwLength = sizeof m; return GlobalMemoryStatusEx(&m) ? (uint64_t)m.ullAvailPhys : 0;
+#else
+  if (FILE* f = fopen("/proc/meminfo", "r")) {
+    char linha[256]; unsigned long long kb = 0;
+    while (fgets(linha, sizeof linha, f)) if (sscanf(linha, "MemAvailable: %llu kB", &kb) == 1) break;
+    fclose(f); if (kb) return kb * 1024ull;
+  }
+  return 0;
+#endif
 }
 
 // ---------------- autoteste (vetor oficial RandomX v1) ----------------
@@ -266,14 +293,16 @@ class Minerador {
     if (eh_android() && pct < 0 && !c.sem_leitura_bateria_ok)
       return "não consegui ler a bateria (instale o app Termux:API e o pacote termux-api, ou confirme que vai vigiar a bateria)";
     if (c.max_temp > 0 && temp_sysfs() < 0) { double p2, t2; if (!bateria_termux(p2, t2) || t2 < 0) return "temperatura máxima pedida, mas não há sensor legível"; }
-    cfg_ = c; hashes = 0; aceitas = 0; rejeitadas = 0; hashrate = 0; motivo_pausa_ = "";
+    cfg_ = c; hashes = 0; aceitas = 0; rejeitadas = 0; hashrate = 0; motivo_pausa_ = ""; job_geracao_ = 0;
     {
       std::lock_guard<std::mutex> lj(job_mx_); job_ = Trabalho{};
     }
     seed_atual_.clear();
     ativo = true;
     t_ini_ = relogio::now();
-    log("iniciando: pool " + c.pool + ", " + std::to_string(c.threads) + " thread(s), energia " + std::to_string(c.duty) + "%" + (c.dif_fixa ? ", dificuldade fixa " + std::to_string(c.dif_fixa) : ""));
+    { auto pin = pin_efetivo(c); std::string ps; for (unsigned x : pin) ps += (ps.empty() ? "" : ",") + std::to_string(x);
+      log("iniciando: pool " + c.pool + ", " + std::to_string(c.threads) + " thread(s), energia " + std::to_string(c.duty) + "%" +
+          (c.dif_fixa ? ", dificuldade fixa " + std::to_string(c.dif_fixa) : "") + ", modo " + c.modo + (ps.empty() ? "" : ", pin " + ps)); }
     for (unsigned i = 0; i < c.threads; i++) workers_.emplace_back([this, i] { trabalhar(i); });
     stratum_ = std::thread([this] { conexao(); });
     guarda_ = std::thread([this] { vigiar(); });
@@ -292,6 +321,7 @@ class Minerador {
     if (taxa_.joinable()) taxa_.join();
     {
       std::unique_lock<std::shared_mutex> lc(cache_mx_);
+      if (dataset_) { randomx_release_dataset(dataset_); dataset_ = nullptr; }
       if (cache_) { randomx_release_cache(cache_); cache_ = nullptr; }
     }
     conectado = false; hashrate = 0;
@@ -306,7 +336,7 @@ class Minerador {
     j["hashes"] = hashes.load(); j["aceitas"] = aceitas.load(); j["rejeitadas"] = rejeitadas.load();
     j["dificuldade"] = dif; j["pausa"] = motivo; j["temperatura"] = temperatura.load(); j["bateria"] = bateria.load();
     j["tempo"] = ativo ? (uint64_t)std::chrono::duration_cast<std::chrono::seconds>(relogio::now() - t_ini_).count() : 0;
-    j["paginas_grandes"] = paginas_grandes_.load();
+    j["paginas_grandes"] = paginas_grandes_.load(); j["modo"] = fast_.load() ? "fast" : "light";
     return j;
   }
 
@@ -315,6 +345,9 @@ class Minerador {
   std::mutex ctl_mx_, job_mx_, est_mx_, env_mx_;
   std::shared_mutex cache_mx_;
   randomx_cache* cache_ = nullptr;
+  randomx_dataset* dataset_ = nullptr;   // só no modo fast (dataset ≈2,1 GiB)
+  std::atomic<bool> fast_{false};
+  std::atomic<uint64_t> job_geracao_{0};  // espelho atômico de job_.geracao (evita lock por hash)
   randomx_flags flags_{};
   std::atomic<uint64_t> epoca_{0};
   std::vector<uint8_t> seed_atual_;
@@ -333,27 +366,63 @@ class Minerador {
   void status(const std::string& s) { std::lock_guard<std::mutex> l(est_mx_); pool_status_ = s; }
 
   // (Re)inicializa o cache RandomX quando a seed do trabalho muda.
+  // Modo fast (dataset ≈2,1 GiB) só se pedido na config E houver RAM com margem; no Android exige
+  // QMINER_FAST_OK=1 no ambiente (regra do projeto: nunca fast no Moto G54 sem decisão explícita).
+  // Se qualquer passo do fast falhar, recua p/ light e avisa no log — share válida em light > crash em fast.
   bool preparar_cache(const std::vector<uint8_t>& seed) {
     if (seed == seed_atual_ && cache_) return true;
     log("preparando RandomX (seed " + hex(seed.data(), 4) + "...)");
     trocando_ = true;
     std::unique_lock<std::shared_mutex> lc(cache_mx_);
     trocando_ = false;
+    const bool quer_fast = cfg_.modo == "fast" && (!eh_android() || (getenv("QMINER_FAST_OK") && std::string(getenv("QMINER_FAST_OK")) == "1"));
+    if (cfg_.modo == "fast" && !quer_fast) log("modo fast pedido, mas bloqueado no Android sem QMINER_FAST_OK=1: usando light");
     if (!cache_) {
       flags_ = flags_base(); if (!eh_android()) flags_ = (randomx_flags)(flags_ | RANDOMX_FLAG_LARGE_PAGES);  // Monero = RandomX v1
-      cache_ = randomx_alloc_cache(flags_);
-      if (!cache_) { flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_LARGE_PAGES); cache_ = randomx_alloc_cache(flags_); }
-      if (!cache_) { flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_JIT); cache_ = randomx_alloc_cache(flags_); }
+      if (quer_fast) {
+        const uint64_t livre = memoria_livre_gui(), precisa = 2700ull << 20;
+        if (livre && livre < precisa) log("modo fast: RAM livre " + std::to_string(livre >> 20) + " MiB < " + std::to_string(precisa >> 20) + " MiB: usando light");
+        else flags_ = (randomx_flags)(flags_ | RANDOMX_FLAG_FULL_MEM);
+      }
+      randomx_flags fc = (randomx_flags)(flags_ & ~RANDOMX_FLAG_FULL_MEM);
+      cache_ = randomx_alloc_cache(fc);
+      if (!cache_) { fc = (randomx_flags)(fc & ~RANDOMX_FLAG_LARGE_PAGES); cache_ = randomx_alloc_cache(fc); }
+      if (!cache_) { fc = (randomx_flags)(fc & ~RANDOMX_FLAG_JIT); cache_ = randomx_alloc_cache(fc); }
       if (!cache_) { log("ERRO: memória insuficiente para o cache RandomX (256 MiB)"); return false; }
+      flags_ = (randomx_flags)((flags_ & ~(RANDOMX_FLAG_LARGE_PAGES | RANDOMX_FLAG_JIT)) | (fc & (RANDOMX_FLAG_LARGE_PAGES | RANDOMX_FLAG_JIT)));
       paginas_grandes_ = flags_ & RANDOMX_FLAG_LARGE_PAGES;
     }
     randomx_init_cache(cache_, seed.data(), seed.size());
+    if (flags_ & RANDOMX_FLAG_FULL_MEM) {
+      if (!dataset_) {
+        dataset_ = randomx_alloc_dataset(flags_);
+        if (!dataset_) dataset_ = randomx_alloc_dataset((randomx_flags)(flags_ & ~RANDOMX_FLAG_LARGE_PAGES));
+      }
+      if (!dataset_) {
+        log("modo fast: não alocou o dataset (≈2,1 GiB): recuando p/ light");
+        flags_ = (randomx_flags)(flags_ & ~RANDOMX_FLAG_FULL_MEM);
+      } else {
+        const unsigned long total = randomx_dataset_item_count();
+        const unsigned nthr = std::max(1u, cfg_.threads);
+        auto pin = pin_efetivo(cfg_);
+        log("inicializando dataset (" + std::to_string(total) + " itens) com " + std::to_string(nthr) + " thread(s)...");
+        std::vector<std::thread> ts;
+        for (unsigned i = 0; i < nthr; i++) {
+          unsigned long ini = (unsigned long)((uint64_t)total * i / nthr), fim = (unsigned long)((uint64_t)total * (i + 1) / nthr);
+          ts.emplace_back([this, ini, fim, i, pin] { if (!pin.empty()) qminer::pin_atual(qminer::pin_cpu(pin, i)); randomx_init_dataset(dataset_, cache_, ini, fim - ini); });
+        }
+        for (auto& t : ts) t.join();
+      }
+    }
+    fast_ = (flags_ & RANDOMX_FLAG_FULL_MEM) && dataset_;
     seed_atual_ = seed; epoca_++;
-    log(std::string("RandomX pronto (JIT ") + ((flags_ & RANDOMX_FLAG_JIT) ? "sim" : "não") + ", AES hardware " + ((flags_ & RANDOMX_FLAG_HARD_AES) ? "sim" : "não") + ", páginas grandes " + (paginas_grandes_ ? "sim" : "não") + ")");
+    log(std::string("RandomX pronto (modo ") + (fast_ ? "fast" : "light") + ", JIT " + ((flags_ & RANDOMX_FLAG_JIT) ? "sim" : "não") + ", AES hardware " + ((flags_ & RANDOMX_FLAG_HARD_AES) ? "sim" : "não") + ", páginas grandes " + (paginas_grandes_ ? "sim" : "não") + ")");
     return true;
   }
 
   void trabalhar(unsigned idx) {
+    { auto pin = pin_efetivo(cfg_); if (!pin.empty() && !qminer::pin_atual(qminer::pin_cpu(pin, idx)))
+        log("AVISO: thread " + std::to_string(idx) + " não fixou no núcleo " + std::to_string(qminer::pin_cpu(pin, idx)) + " (segue sem pinning)"); }
     randomx_vm* vm = nullptr; uint64_t minha_epoca = 0, minha_geracao = 0;
     Trabalho j; uint32_t nonce = 0; uint8_t h[RANDOMX_HASH_SIZE];
     auto janela = relogio::now();
@@ -367,14 +436,15 @@ class Minerador {
       if (minha_epoca != epoca_) {
         if (!vm) {
           randomx_flags fv = flags_;
-          vm = randomx_create_vm(fv, cache_, nullptr);
-          if (!vm && (fv & RANDOMX_FLAG_LARGE_PAGES)) vm = randomx_create_vm((randomx_flags)(fv & ~RANDOMX_FLAG_LARGE_PAGES), cache_, nullptr);
+          vm = randomx_create_vm(fv, fast_ ? nullptr : cache_, fast_ ? dataset_ : nullptr);
+          if (!vm && (fv & RANDOMX_FLAG_LARGE_PAGES)) vm = randomx_create_vm((randomx_flags)(fv & ~RANDOMX_FLAG_LARGE_PAGES), fast_ ? nullptr : cache_, fast_ ? dataset_ : nullptr);
           if (!vm) { log("ERRO: thread " + std::to_string(idx) + " não criou a VM"); return; }
           log("thread " + std::to_string(idx) + ": VM criada, vai calcular o primeiro hash");
-        } else randomx_vm_set_cache(vm, cache_);
+        } else if (fast_) randomx_vm_set_dataset(vm, dataset_);
+        else randomx_vm_set_cache(vm, cache_);
         minha_epoca = epoca_;
       }
-      {
+      if (job_geracao_.load(std::memory_order_acquire) != minha_geracao) {  // só trava quando o trabalho muda
         std::lock_guard<std::mutex> l(job_mx_);
         if (job_.geracao != minha_geracao) { j = job_; minha_geracao = job_.geracao; nonce = idx; }
       }
@@ -450,6 +520,7 @@ class Minerador {
     if (!preparar_cache(seed)) { ativo = false; return; }
     std::lock_guard<std::mutex> l(job_mx_);
     job_.blob = blob; job_.job_id = p.value("job_id", ""); job_.alvo = alvo; job_.dif = alvo ? 0xFFFFFFFFFFFFFFFFULL / alvo : 0; job_.geracao++;
+    job_geracao_.store(job_.geracao, std::memory_order_release);
     if (job_.geracao == 1 || job_.geracao % 20 == 0) log("novo trabalho (dificuldade " + std::to_string(job_.dif) + ", altura " + std::to_string(p.value("height", 0)) + ")");
   }
 
@@ -584,12 +655,14 @@ label{display:block;margin:10px 0 4px;color:#b8c0d6;font-size:13px}input{width:1
 <div class="row"><div><label>Temp. máxima °C (0 = desligado)</label><input id="max_temp" type="number" min="0" max="95"></div>
 <div><label>Bateria mínima %</label><input id="bat_min" type="number" min="50" max="100"></div></div>
 <label>Dificuldade fixa (0 = da pool; celular: 1000 a 5000)</label><input id="dif_fixa" type="number" min="0" max="10000000">
+<div class="row"><div><label>Pin de núcleos (vazio = SO escolhe; G54: 6,7,0,1,2,3)</label><input id="pin" placeholder="6,7,0,1,2,3"></div>
+<div><label>Modo RandomX</label><select id="modo"><option value="light">light (256 MiB)</option><option value="fast">fast (dataset ≈2,1 GiB)</option></select></div></div>
 <label class="chk"><input type="checkbox" id="sem_leitura_bateria_ok"> Sem leitura de bateria: eu vigio a bateria</label>
 <div id="err"></div><button id="ini">Iniciar mineração</button><button id="par">Parar</button><button id="tst">Autoteste RandomX</button></div>
 <div class="card"><div class="k">registro</div><pre id="log"></pre></div>
 <p class="k">Taxa de desenvolvimento: __TAXA__ Só minera quando você aperta Iniciar. Fechar o programa para tudo.</p></main><script>
 const T="__TOKEN__",H={"X-Token":T,"Content-Type":"application/json"},$=i=>document.getElementById(i);
-const campos=["algo","pool","carteira","senha","threads","duty","max_temp","bat_min","dif_fixa"];
+const campos=["algo","pool","carteira","senha","threads","duty","max_temp","bat_min","dif_fixa","pin","modo"];
 async function api(c,b){const r=await fetch("/api/"+c,{method:b===undefined?"GET":"POST",headers:H,body:b===undefined?undefined:JSON.stringify(b)});return r.json()}
 function fmt(s){s=+s;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+"h"+String(m).padStart(2,"0")+"m"}
 async function carregar(){const c=await api("config");for(const k of campos)$(k).value=c[k];$("sem_leitura_bateria_ok").checked=!!c.sem_leitura_bateria_ok}
@@ -688,13 +761,19 @@ class MotorExterno {
     std::lock_guard<std::mutex> l(proc_mx_);
     int fd[2]; if (pipe(fd) != 0) return "falha ao criar pipe";
     std::string url = "stratum+tcp://" + cfg_.pool, thr = std::to_string(cfg_.threads);
+    // Pinning do motor externo: máscara p/ o --cpu-affinity do cpuminer-opt (conferir no --help dele;
+    // só entra se houver pin na config/QMINER_PIN). QMINER_NICE troca o nice do filho (padrão 10, como antes).
+    std::string mascara = qminer::pin_mascara_hex(pin_efetivo(cfg_));
+    int nice_v = 10; if (const char* e = getenv("QMINER_NICE")) { int v = atoi(e); if (v >= 0 && v <= 19) nice_v = v; }
     pid_t pid = fork();
     if (pid < 0) { close(fd[0]); close(fd[1]); return "falha ao iniciar o motor"; }
     if (pid == 0) {
       dup2(fd[1], 1); dup2(fd[1], 2); close(fd[0]); close(fd[1]);
-      setpriority(PRIO_PROCESS, 0, 10);
-      const char* av[] = {bin_.c_str(), "-a", "minotaurx", "-o", url.c_str(), "-u", carteira.c_str(), "-p", senha.c_str(), "-t", thr.c_str(), "--no-color", nullptr};
-      execv(bin_.c_str(), (char* const*)av); _exit(127);
+      setpriority(PRIO_PROCESS, 0, nice_v);
+      std::vector<const char*> av = {bin_.c_str(), "-a", "minotaurx", "-o", url.c_str(), "-u", carteira.c_str(), "-p", senha.c_str(), "-t", thr.c_str(), "--no-color"};
+      if (!mascara.empty()) { av.push_back("--cpu-affinity"); av.push_back(mascara.c_str()); }
+      av.push_back(nullptr);
+      execv(bin_.c_str(), (char* const*)av.data()); _exit(127);
     }
     close(fd[1]); pid_ = pid; fd_ = fd[0]; dev_ = dev;
     if (pausado_) kill(pid, SIGSTOP);   // a taxa de desenvolvimento troca o processo: continua pausado se estava pausado
