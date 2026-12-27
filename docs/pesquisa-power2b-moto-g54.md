@@ -239,7 +239,56 @@ com os números registrados aqui.
 
 ## 8. O que falta (fora desta pesquisa)
 
-- Comparação com o cpuminer-opt no mesmo Moto G54 (mesmo protocolo).
+- Comparação com o cpuminer-opt no mesmo Moto G54 (mesmo protocolo) — kit pronto, ver seção 9.
 - Stratum/pool para o power2b (hoje é só engine + benchmark).
 - Repetir o essencial em outro SoC big.LITTLE antes de generalizar os números
   para "ARM64" em geral — tudo aqui é Dimensity 7020.
+
+## 9. Rodada final executada (2026-12-27) e comparação com cpuminer-opt
+
+A rodada final planejada na seção 7 foi executada no Moto G54 em
+2026-12-27 (04:18–04:49), em ambiente controlado (aparelho frio no
+início, temperatura ambiente controlada, sem outros apps
+disputando, tela desligada, `termux-wake-lock`), 6 threads pinadas
+em 6,7,0,1,2,3, `--impl auto`, testes curtos de 20 s × 3 rodadas
+em ordem alternada (ABBA), **pausa de 120 s entre cada teste**, e
+sustentado de 600 s da vencedora. Selftest PASS (incl. fused-big-mix).
+
+| Configuração | Rodada 1 | Rodada 2 | Rodada 3 | Média | vs base |
+|---|---:|---:|---:|---:|---:|
+| Base sem fused | 262,17 | 289,63 | 276,09 | 275,96 | — |
+| **Fused em tudo (`--fused`)** | 304,80 | 315,72 | 262,12 | **294,21** | **+6,6%** |
+| Fused só nos grandes (`--fused-big`) | 288,55 | 255,40 | 292,61 | 278,85 | +1,0% |
+
+- **Vencedora: fused em tudo** (`--impl auto --fused`, 6 pinadas),
+  mediana 304,80 H/s, burst máximo 315,72 H/s. A rodada 3 dela teve
+  anomalia num A78 (79,94 H/s); mesmo assim a média vence. O
+  fused-big teve anomalia simétrica na rodada 2 (A78 a 81,72 H/s) e
+  não se justificou: o fused nos A55, que no A/B isolado parecia
+  −3,4%, na rodada controlada rendeu igual ou melhor por thread.
+  Lição: A/B isolado por cluster não prevê o sistema inteiro com
+  banda e calor compartilhados; a rodada controlada decide.
+- **Sustentado de 600 s do fused-tudo: 297,92 H/s** (178.767
+  hashes; A78 103,09/104,32; A55 21,50–23,40), contra 235,49 H/s
+  do sustentado anterior sem fused em ambiente **não controlado**
+  (+26,5% com ressalva de ambiente — a comparação limpa é o +6,6%
+  dentro da rodada; o sustentado prova que a vencedora segura
+  ~298 H/s por 10 min).
+- A v5 do power2b-miner adota a vencedora como preset explícito
+  `--preset motog54` (flags do usuário vencem o preset; defaults
+  antigos intactos por compatibilidade).
+
+### Comparação com o cpuminer-opt (kit pronto, aguardando execução)
+
+Superioridade sobre o minerador público continua **não afirmada**
+até rodar o cpuminer-opt no mesmo Moto G54 e ambiente. O kit
+`power2b-vs-cpuminer-motog54.zip` (projeto power2b-miner v5 +
+`compare-cpuminer.sh`) faz isso com justiça documentada: clone da
+fonte oficial (JayDDee/cpuminer-opt, commit registrado), build dos
+dois no aparelho com `-O3` e march equivalentes (sem sabotar o
+concorrente), confirmação de `--algo power2b` e `--benchmark`
+offline no `--help` (sem pool/carteira; se não houver benchmark
+offline, o script para com explicação), mesmas 6 threads nos
+mesmos núcleos (máscara de afinidade `0xCF`), ordem ABBA, pausa de
+120 s entre cada teste, sustentado de 600 s de cada um, log com
+timestamp e resumo média/min/max/mediana e % de diferença.
